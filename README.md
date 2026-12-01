@@ -307,9 +307,10 @@ for every item on every frame. To keep that cheap:
 - Each item is wrapped in a `RepaintBoundary` (`addRepaintBoundaries`), so
   moving it doesn't repaint its contents.
 - Do expensive work in `onSelectedItemChanged`, not `onIndexChanged`.
-- Profile with real cards in Flutter DevTools. On a mid-range Android phone
-  (Snapdragon 765G), 5–8 cards stay within a 60 Hz frame budget; from about 12
-  cards, painting starts to drop frames. See the
+- Profile with real cards in Flutter DevTools. On an iPhone 12 even 20 cards
+  stay well within budget; on a mid-range Android phone (Snapdragon 765G), 5–8
+  cards stay within a 60 Hz frame budget and from about 12 cards painting starts
+  to drop frames. See the
   [benchmarks](https://boffincoders.github.io/merry_go_round_carousel/benchmarks/).
 
 The example app includes a frame-timing benchmark
