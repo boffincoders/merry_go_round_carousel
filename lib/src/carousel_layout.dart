@@ -48,16 +48,19 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
       if (widget.addRepaintBoundaries) {
         child = RepaintBoundary(child: child);
       }
-      if (showFocus && i == front) {
-        // Inside the 3D turn and depth scale, so the outline moves with
-        // the item.
-        child = DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration:
-              widget.focusDecoration ?? _defaultFocusDecoration(context),
-          child: child,
-        );
-      }
+      // The wrappers below are always present, whatever the item's depth or
+      // focus, so the item keeps the same widget tree as it moves round the
+      // ring and stateful items (and an open expansion) keep their state.
+      //
+      // The focus outline sits inside the 3D turn and depth scale, so it
+      // moves with the item.
+      child = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: showFocus && i == front
+            ? widget.focusDecoration ?? _defaultFocusDecoration(context)
+            : const BoxDecoration(),
+        child: child,
+      );
       if (widget.faceOutward) {
         // Turn the item to follow the ring, but keep it facing the viewer
         // (no mirrored back faces).
@@ -70,7 +73,8 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
           child: child,
         );
       }
-      if (opacity < 1) child = Opacity(opacity: opacity, child: child);
+      // Opacity 1 paints the child directly, without an extra layer.
+      child = Opacity(opacity: opacity, child: child);
 
       entries.add(_DepthEntry(
         c,

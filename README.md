@@ -4,14 +4,16 @@
 [![pub likes](https://img.shields.io/pub/likes/merry_go_round_carousel)](https://pub.dev/packages/merry_go_round_carousel/score)
 [![pub points](https://img.shields.io/pub/points/merry_go_round_carousel)](https://pub.dev/packages/merry_go_round_carousel/score)
 [![CI](https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml/badge.svg)](https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/demo-try%20it%20live-6750A4)](https://boffincoders.github.io/merry_go_round_carousel/)
+[![Website](https://img.shields.io/badge/website-docs%20%26%20examples-d4a012)](https://boffincoders.github.io/merry_go_round_carousel/)
+[![Live demo](https://img.shields.io/badge/demo-try%20it%20live-6750A4)](https://boffincoders.github.io/merry_go_round_carousel/demo/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A spinning 3D **merry-go-round** carousel for Flutter. Items sit on a tilted ring
 that the user can spin with a swipe. The wheel keeps its momentum, snaps to the nearest item,
 can bring a tapped item to the front, and can turn on its own.
 
-**[▶ Try it live in your browser](https://boffincoders.github.io/merry_go_round_carousel/)**: drag, scroll, use the arrow keys or tap a card.
+**[▶ Try it live in your browser](https://boffincoders.github.io/merry_go_round_carousel/demo/)**: drag, scroll, use the arrow keys or tap a card.
+Documentation, examples and the roadmap are on the **[website](https://boffincoders.github.io/merry_go_round_carousel/)**.
 
 | Web / desktop | Mobile |
 |:---:|:---:|
@@ -21,7 +23,7 @@ can bring a tapped item to the front, and can turn on its own.
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.4.1
+  merry_go_round_carousel: ^0.5.0
 ```
 
 ```dart
@@ -38,6 +40,9 @@ everything else you can tune.
 
 ## Features
 
+- **New in 0.5.0: `MerryGoRoundCardCarousel`**: styled cards (background, border colour and width, corners, shadow, a separate front-card style) whose front card expands into a full-screen detail page, with shared elements, springs, drag-to-dismiss and a thumbnail bar
+- **New in 0.5.0: `MerryGoRoundImageCarousel`**: a ring of images with a built-in viewer: pinch to zoom, pan, rotate, double-tap zoom and swipe between images
+- **New in 0.5.0: snapshot transitions** (`snapshotTransitions`) keep expansions smooth with heavy cards
 - 3D ring with depth scaling, fading and perspective turning
 - Swipe to spin, with friction-based momentum
 - Snaps so an item is always exactly at the front (optional)
@@ -85,14 +90,14 @@ better than a wheel.
 **Compared with a flat slider such as `carousel_slider`:** a slider shows one
 page at a time and moves in a straight line. This carousel shows every item at
 once around a 3D ring, so it suits a small set of options where seeing them all
-and picking one should feel playful. It has no dependencies and supports
+and picking one should feel playful. It supports
 screen readers, the keyboard and the mouse wheel.
 
 ## Install
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.4.1
+  merry_go_round_carousel: ^0.5.0
 ```
 
 or straight from GitHub:
@@ -133,6 +138,87 @@ Or with a fixed list:
 ```dart
 MerryGoRoundCarousel(children: [a, b, c, d, e]);
 ```
+
+## Card carousel
+
+<img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_cards.gif" alt="Card carousel: the front card expands into a full-screen page" width="260" align="right">
+
+`MerryGoRoundCardCarousel` draws your items as styled cards and lets the front
+card expand into a full-screen page. Tap the front card, swipe it up or press
+Enter to open it; drag the page down, press back or Escape to put it back on
+the ring. Tapping a side card turns the ring to it first.
+
+```dart
+MerryGoRoundCardCarousel<Trip>(
+  items: trips,
+  autoRotate: true, // pauses while a card is open
+  style: const MerryGoRoundCardStyle(
+    backgroundColor: Color(0xFF263238),
+    borderColor: Color(0x33FFFFFF),
+    borderWidth: 1,
+    borderRadius: BorderRadius.all(Radius.circular(20)),
+  ),
+  frontStyle: const MerryGoRoundCardStyle(
+    backgroundColor: Color(0xFF263238),
+    borderColor: Color(0xFFFFC107),
+    borderWidth: 3,
+    borderRadius: BorderRadius.all(Radius.circular(20)),
+  ),
+  cardBuilder: (context, trip, index, depth) => TripCard(trip),
+  detailBuilder: (context, trip, index) => TripPage(trip),
+  thumbnailBuilder: (context, trip, index, selected) =>
+      TripThumb(trip, selected: selected), // optional bar under the ring
+);
+```
+
+- **Styling**: `style` and `frontStyle` take a `MerryGoRoundCardStyle`
+  (background colour or gradient, border colour and width, radius, shadow,
+  padding). Cards blend into `frontStyle` as they come to the front. Use
+  `MerryGoRoundCard` on its own to style cards in a plain `MerryGoRoundCarousel`.
+- **Where it opens**: `mode` takes an `ExpandableAnimationMode`: full screen
+  (default), a dialog, a sheet or custom bounds. `physics`, `duration` and
+  `curve` set the motion.
+- **Shared elements**: wrap matching parts of the card and the page in
+  `ExpandableAnimationSlot(tag: ...)` and they fly between the two.
+- **From code**: give the carousel a
+  `GlobalKey<MerryGoRoundCardCarouselState<T>>` and call `expand(index)` or
+  `collapse()`. Inside the page, `ExpandableAnimation.of(context).collapse()`
+  closes it.
+- **Snapshots**: with `snapshotTransitions: true`, the card and the page are
+  drawn from cached snapshots while they morph, which keeps heavy content
+  smooth. The live widgets come back when the transition ends.
+
+The expand and collapse transitions come from our
+[expandable_animation](https://pub.dev/packages/expandable_animation) package,
+so its widgets (`ExpandableAnimation`, `ExpandableAnimationSlot`,
+`ExpandableAnimationMode`, `ExpandableAnimationPhysics`) are exported from this
+package too.
+
+## Image carousel
+
+<img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_images.gif" alt="Image carousel: the viewer rotates, zooms and swipes between photos" width="250" align="right">
+
+`MerryGoRoundImageCarousel` puts images on the ring and opens the front one in
+a full-screen viewer: pinch to zoom, pan, twist with two fingers or tap the
+rotate button, double-tap to zoom, and swipe to the other images. If you close
+the viewer on a different image, the ring turns to it.
+
+```dart
+MerryGoRoundImageCarousel(
+  images: const [
+    AssetImage('assets/beach.jpg'),
+    AssetImage('assets/forest.jpg'),
+    NetworkImage('https://example.com/city.jpg'),
+  ],
+  semanticLabels: const ['Beach', 'Forest', 'City'],
+  showThumbnails: true,
+  loadingBuilder: (context, index) =>
+      const Center(child: CircularProgressIndicator()),
+)
+```
+
+Images are loaded ahead of time. `fit`, `style`, `frontStyle`, `errorBuilder`,
+`viewerBackgroundColor`, `maxScale` and `enableRotation` customise it.
 
 ## Parameters
 
@@ -221,8 +307,10 @@ for every item on every frame. To keep that cheap:
 - Each item is wrapped in a `RepaintBoundary` (`addRepaintBoundaries`), so
   moving it doesn't repaint its contents.
 - Do expensive work in `onSelectedItemChanged`, not `onIndexChanged`.
-- Profile with real cards in Flutter DevTools. The wheel is designed for roughly
-  5–15 items on screen at once.
+- Profile with real cards in Flutter DevTools. On a mid-range Android phone
+  (Snapdragon 765G), 5–8 cards stay within a 60 Hz frame budget; from about 12
+  cards, painting starts to drop frames. See the
+  [benchmarks](https://boffincoders.github.io/merry_go_round_carousel/benchmarks/).
 
 The example app includes a frame-timing benchmark
 (`example/integration_test/carousel_perf_test.dart`); see the example's README
@@ -279,6 +367,10 @@ The example app has two pages:
 
 - **Basic**: a fixed list of items with auto-rotate, next/previous buttons and a
   center pole.
+- **Card carousel**: styled trip cards with a thumbnail bar; the front card
+  expands into a detail page with a shared icon, and snapshot transitions can
+  be switched on.
+- **Image carousel**: a photo ring with the full-screen viewer.
 - **From server**: options loaded from a mock REST API (`example/lib/mock_api.dart`),
   with loading, error and retry states. It shows every field of the selected
   option and keeps the same option at the front after a refresh. Swap
@@ -303,8 +395,8 @@ To run it:
 
 ```
 cd example
-flutter create .   # generates the platform folders
-flutter run
+flutter run                                   # Android and iOS folders are included
+flutter create --org com.boffincoders .       # only for web, macOS, Windows or Linux
 ```
 
 ## Support the package

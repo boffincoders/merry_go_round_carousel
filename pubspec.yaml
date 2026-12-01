@@ -1,12 +1,14 @@
 name: merry_go_round_carousel
 description: "A 3D rotating carousel for Flutter: a spinning ring of cards with swipe momentum, snapping, tap-to-front, auto-rotate and a controller. Works on mobile, web and desktop."
-version: 0.4.1
+version: 0.5.0
 homepage: https://boffincoders.github.io/merry_go_round_carousel/
 repository: https://github.com/boffincoders/merry_go_round_carousel
 issue_tracker: https://github.com/boffincoders/merry_go_round_carousel/issues
 screenshots:
   - description: A 3D merry-go-round carousel spinning on a phone, with swipe, tap-to-front and auto-rotate.
     path: screenshots/demo_mobile.gif
+  - description: A card carousel whose front card expands into a full-screen detail page and is dragged back onto the ring.
+    path: screenshots/demo_cards.gif
 
 topics:
   - carousel
@@ -16,10 +18,11 @@ topics:
   - gestures
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.10.0"
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
 
 dependencies:
+  expandable_animation: ^0.4.1
   flutter:
     sdk: flutter
 

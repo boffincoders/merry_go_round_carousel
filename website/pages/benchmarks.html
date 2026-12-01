@@ -1,0 +1,104 @@
+---
+title: Merry-Go-Round Carousel Benchmarks — Flutter Frame Timing
+description: Frame timings of the Flutter 3D carousel on a real Android phone in profile mode, how they are measured, and how to run the benchmark yourself.
+path: benchmarks/
+heading: Benchmarks
+section: benchmarks
+schema: article
+---
+<article>
+  <p>Frame timings of the carousel in <strong>profile mode on a real Android phone</strong>. Lower is better.
+  The numbers are from one run on one device; they show where the costs are, not a guarantee for your app.</p>
+
+  <h2 id="results">Results: Android (vivo I2011, Snapdragon 765G)</h2>
+  <p>vivo I2011 · Snapdragon 765G · Android 13 · 120 Hz screen · Flutter 3.47.9 · profile build · December 2026.
+  Times in milliseconds. "Over 16.7 ms" counts raster frames that would miss a 60 Hz deadline.</p>
+  <h3 id="findings">What the numbers say</h3>
+  <ul>
+    <li><strong>Building is cheap.</strong> The Dart side (build and layout) averages 2–4 ms per frame in every
+      scenario, even with 20 cards and with every item rebuilt each frame. It is not the bottleneck.</li>
+    <li><strong>Painting is where the time goes.</strong> Raster time grows with the number of cards on screen:
+      about 8–10 ms with 5 cards, 10–15 ms with 8–12, and 14–18 ms with 20.</li>
+    <li><strong>5–8 cards stay mostly within a 60 Hz budget</strong> (a few dropped frames per run). From 12
+      cards on, several runs drop 150–400 frames, and with 20 cards the 99th percentile is 25–37 ms. On a mid-range
+      phone, keep the ring to about 5–10 cards, or make each card cheaper to paint (fewer shadows and blurs, smaller
+      images).</li>
+    <li><strong>Repaint boundaries make no consistent difference</strong> on this phone: the image runs with and
+      without <code>addRepaintBoundaries</code> are within run-to-run noise of each other. The default stays on,
+      since it helps when a card animates on its own.</li>
+    <li>Runs vary: a few runs (for example auto-rotate with 8 image cards) missed many more frames than their
+      neighbours, most likely from the phone's clock and thermal management. Compare trends, not single cells.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Scenario</th><th>Cards</th><th>Items</th><th>Build avg</th><th>Build p99</th><th>Raster avg</th><th>Raster p99</th><th>Over 16.7 ms</th><th>Frames</th></tr></thead>
+    <tbody>
+      <tr><td>Auto-rotate 10 s</td><td>image</td><td>5</td><td>3.23</td><td>5.92</td><td>10.14</td><td>16.14</td><td>8</td><td>718</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image</td><td>8</td><td>2.15</td><td>6.57</td><td>14.87</td><td>18.59</td><td>393</td><td>716</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image</td><td>12</td><td>2.11</td><td>3.02</td><td>12.70</td><td>15.80</td><td>7</td><td>720</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image</td><td>20</td><td>2.19</td><td>3.60</td><td>16.61</td><td>25.10</td><td>251</td><td>650</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image, no boundaries</td><td>5</td><td>4.33</td><td>6.68</td><td>9.23</td><td>15.22</td><td>5</td><td>715</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image, no boundaries</td><td>8</td><td>3.32</td><td>5.16</td><td>11.82</td><td>15.38</td><td>2</td><td>722</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image, no boundaries</td><td>12</td><td>2.94</td><td>4.25</td><td>12.67</td><td>16.64</td><td>12</td><td>720</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>image, no boundaries</td><td>20</td><td>3.15</td><td>4.38</td><td>17.43</td><td>25.05</td><td>410</td><td>653</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>simple</td><td>5</td><td>2.64</td><td>5.10</td><td>9.99</td><td>16.84</td><td>9</td><td>717</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>simple</td><td>8</td><td>1.98</td><td>2.71</td><td>12.06</td><td>20.63</td><td>14</td><td>714</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>simple</td><td>12</td><td>1.66</td><td>2.68</td><td>15.30</td><td>19.72</td><td>376</td><td>720</td></tr>
+      <tr><td>Auto-rotate 10 s</td><td>simple</td><td>20</td><td>1.76</td><td>2.35</td><td>13.88</td><td>22.97</td><td>44</td><td>716</td></tr>
+      <tr><td>10 flings</td><td>image</td><td>5</td><td>3.38</td><td>6.22</td><td>8.20</td><td>14.56</td><td>4</td><td>695</td></tr>
+      <tr><td>10 flings</td><td>image</td><td>8</td><td>3.21</td><td>8.29</td><td>10.41</td><td>17.44</td><td>26</td><td>683</td></tr>
+      <tr><td>10 flings</td><td>image</td><td>12</td><td>2.86</td><td>10.43</td><td>13.21</td><td>22.30</td><td>171</td><td>668</td></tr>
+      <tr><td>10 flings</td><td>image</td><td>20</td><td>2.54</td><td>15.01</td><td>14.02</td><td>26.38</td><td>139</td><td>731</td></tr>
+      <tr><td>10 flings</td><td>image, no boundaries</td><td>5</td><td>3.39</td><td>7.12</td><td>8.84</td><td>15.87</td><td>7</td><td>693</td></tr>
+      <tr><td>10 flings</td><td>image, no boundaries</td><td>8</td><td>3.67</td><td>10.61</td><td>10.66</td><td>20.32</td><td>27</td><td>689</td></tr>
+      <tr><td>10 flings</td><td>image, no boundaries</td><td>12</td><td>3.42</td><td>13.05</td><td>12.07</td><td>21.69</td><td>60</td><td>689</td></tr>
+      <tr><td>10 flings</td><td>image, no boundaries</td><td>20</td><td>3.47</td><td>17.74</td><td>13.96</td><td>27.13</td><td>137</td><td>740</td></tr>
+      <tr><td>10 flings</td><td>simple</td><td>5</td><td>2.89</td><td>5.80</td><td>9.15</td><td>17.86</td><td>31</td><td>694</td></tr>
+      <tr><td>10 flings</td><td>simple</td><td>8</td><td>2.54</td><td>7.49</td><td>11.08</td><td>20.17</td><td>60</td><td>690</td></tr>
+      <tr><td>10 flings</td><td>simple</td><td>12</td><td>2.66</td><td>10.25</td><td>13.14</td><td>27.34</td><td>154</td><td>676</td></tr>
+      <tr><td>10 flings</td><td>simple</td><td>20</td><td>2.10</td><td>13.92</td><td>14.14</td><td>33.03</td><td>201</td><td>757</td></tr>
+      <tr><td>20 rapid next()</td><td>image</td><td>5</td><td>3.68</td><td>6.37</td><td>8.14</td><td>12.10</td><td>1</td><td>110</td></tr>
+      <tr><td>20 rapid next()</td><td>image</td><td>8</td><td>2.75</td><td>6.45</td><td>9.81</td><td>16.90</td><td>2</td><td>109</td></tr>
+      <tr><td>20 rapid next()</td><td>image</td><td>12</td><td>2.75</td><td>13.66</td><td>11.93</td><td>23.70</td><td>15</td><td>104</td></tr>
+      <tr><td>20 rapid next()</td><td>image</td><td>20</td><td>2.19</td><td>8.91</td><td>17.27</td><td>35.92</td><td>55</td><td>97</td></tr>
+      <tr><td>20 rapid next()</td><td>image, no boundaries</td><td>5</td><td>3.34</td><td>6.22</td><td>8.95</td><td>15.86</td><td>1</td><td>107</td></tr>
+      <tr><td>20 rapid next()</td><td>image, no boundaries</td><td>8</td><td>3.12</td><td>7.83</td><td>10.78</td><td>19.95</td><td>10</td><td>111</td></tr>
+      <tr><td>20 rapid next()</td><td>image, no boundaries</td><td>12</td><td>3.27</td><td>6.79</td><td>11.98</td><td>20.54</td><td>19</td><td>108</td></tr>
+      <tr><td>20 rapid next()</td><td>image, no boundaries</td><td>20</td><td>3.36</td><td>9.73</td><td>17.97</td><td>34.25</td><td>47</td><td>92</td></tr>
+      <tr><td>20 rapid next()</td><td>simple</td><td>5</td><td>3.11</td><td>5.54</td><td>9.14</td><td>14.65</td><td>1</td><td>110</td></tr>
+      <tr><td>20 rapid next()</td><td>simple</td><td>8</td><td>2.37</td><td>6.04</td><td>10.56</td><td>19.98</td><td>9</td><td>106</td></tr>
+      <tr><td>20 rapid next()</td><td>simple</td><td>12</td><td>2.19</td><td>6.13</td><td>12.01</td><td>27.63</td><td>17</td><td>106</td></tr>
+      <tr><td>20 rapid next()</td><td>simple</td><td>20</td><td>2.35</td><td>8.17</td><td>14.19</td><td>36.96</td><td>29</td><td>100</td></tr>
+    </tbody>
+  </table>
+  <p>Results for an iPhone and for desktop Chrome will be added here; see the <a href="{{ROOT}}roadmap/">roadmap</a>.</p>
+
+  <h2 id="what">What is measured</h2>
+  <p>Frame build and raster times, in milliseconds: the average, the 90th and 99th percentiles, and the number of
+  frames that missed the 16.7 ms budget of a 60 Hz screen.</p>
+  <table>
+    <thead><tr><th>Scenario</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>Auto-rotate</td><td>The wheel turns on its own for 10 seconds.</td></tr>
+      <tr><td>Fling</td><td>Ten flings, alternating direction, each settling on an item.</td></tr>
+      <tr><td>Rapid next</td><td>Twenty <code>next()</code> calls, 60 ms apart.</td></tr>
+    </tbody>
+  </table>
+  <p>Each scenario runs with 5, 8, 12 and 20 items and three kinds of card:</p>
+  <ul>
+    <li><strong>Simple</strong>: a coloured box with an icon and text.</li>
+    <li><strong>Image</strong>: a decoded image with rounded corners, a shadow and a caption.</li>
+    <li><strong>Image without repaint boundaries</strong>: the same with <code>addRepaintBoundaries: false</code>, to
+      see whether the default boundaries help.</li>
+  </ul>
+  <p>The images are drawn in memory, so network speed doesn't affect the results.</p>
+
+  <h2 id="run">Run it yourself</h2>
+  <p>From the example app, on a real device connected over USB:</p>
+<pre><code>cd example
+flutter drive --profile \
+  --driver=test_driver/perf_driver.dart \
+  --target=integration_test/carousel_perf_test.dart</code></pre>
+  <p>Add <code>--dart-define=PERF_QUICK=true</code> for a short run that only checks the setup works. Results go to
+  <code>example/build/carousel_perf/</code>: one JSON file per run and a <code>summary.md</code> table. Debug builds
+  and simulators give numbers that mean nothing, so always use <code>--profile</code> on a device.</p>
+</article>

@@ -31,11 +31,17 @@ doc/api/
 .idea/
 .idea/
 
-# Example platform folders are generated locally with `flutter create .`
-example/android/
-example/ios/
+# The example's Android and iOS folders are committed (they set the app id
+# com.boffincoders.merryGoRoundCarouselExample). The other platform folders
+# are generated locally with `flutter create --org com.boffincoders .`
 example/linux/
 example/macos/
 example/web/
 example/windows/
 example/.metadata
+
+# Local path overrides for sibling packages (not committed or published)
+pubspec_overrides.yaml
+
+# The website script is source, not generated output.
+!website/assets/site.js

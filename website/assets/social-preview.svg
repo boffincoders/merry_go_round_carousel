@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141414"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4b022"/><stop offset="1" stop-color="#8a6500"/></linearGradient>
+    <linearGradient id="pole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4b022"/><stop offset="0.5" stop-color="#fff1c2"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <ellipse cx="370" cy="400" rx="300" ry="70" fill="none" stroke="#2a2a2a" stroke-width="3"/>
+  <rect x="300" y="190" width="80" height="104" rx="12" fill="url(#card)" opacity="0.35"/>
+  <rect x="408" y="190" width="80" height="104" rx="12" fill="url(#card)" opacity="0.35"/>
+  <rect x="140" y="230" width="96" height="126" rx="14" fill="url(#card)" opacity="0.5"/>
+  <rect x="520" y="230" width="96" height="126" rx="14" fill="url(#card)" opacity="0.5"/>
+  <rect x="362" y="150" width="16" height="230" rx="8" fill="url(#pole)"/>
+  <rect x="78" y="300" width="112" height="148" rx="16" fill="url(#card)" opacity="0.7"/>
+  <rect x="566" y="300" width="112" height="148" rx="16" fill="url(#card)" opacity="0.7"/>
+  <rect x="288" y="300" width="164" height="210" rx="20" fill="url(#card)" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="370" cy="380" r="34" fill="#ffffff" opacity="0.4"/>
+  <rect x="320" y="440" width="100" height="16" rx="8" fill="#ffffff" opacity="0.5"/>
+  <text x="715" y="270" font-family="Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">Merry-Go-Round</text>
+  <text x="715" y="335" font-family="Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">Carousel</text>
+  <text x="717" y="390" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#d4a012">A spinning 3D carousel</text>
+  <text x="717" y="426" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#d4a012">for Flutter</text>
+  <text x="717" y="490" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#a3a3a3">by Boffin Coders</text>
+</svg>

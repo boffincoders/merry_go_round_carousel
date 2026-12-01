@@ -21,9 +21,12 @@ Claude outputs/
 # `screenshots` in pubspec.yaml).
 screenshots/*
 !screenshots/demo_mobile.gif
+!screenshots/demo_cards.gif
 
-# Local planning notes
+# Local planning notes, and the website (published to GitHub Pages)
 docs/
+website/
+scripts/
 
 # Example platform folders are generated locally with `flutter create .`
 example/android/
@@ -33,3 +36,5 @@ example/macos/
 example/web/
 example/windows/
 example/.metadata
+
+pubspec_overrides.yaml

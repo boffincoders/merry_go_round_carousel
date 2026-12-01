@@ -1,0 +1,91 @@
+---
+title: Getting Started with Merry-Go-Round Carousel for Flutter
+description: Install merry_go_round_carousel, build your first spinning 3D carousel, style your cards and control the wheel from code in a few lines of Dart.
+path: getting-started/
+heading: Getting started
+section: getting-started
+schema: article
+---
+<article>
+  <h2 id="install">1. Install the package</h2>
+<pre><code>flutter pub add merry_go_round_carousel</code></pre>
+  <p>Then import it:</p>
+<pre><code class="language-dart">import 'package:merry_go_round_carousel/merry_go_round_carousel.dart';</code></pre>
+  <p>The package supports Flutter 3.27 and later. Its only dependency is our own
+  <a href="https://boffincoders.github.io/expandable_animation/">expandable_animation</a> package, which powers the
+  card and image expansions.</p>
+
+  <h2 id="first">2. Your first carousel</h2>
+  <p>Pass a list of widgets. Each one becomes an item on the ring:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel(
+  autoRotate: true,
+  children: [for (final c in Colors.primaries.take(8)) ColoredBox(color: c)],
+)</code></pre>
+  <p>Swipe to spin it, tap an item to bring it to the front, and let go to watch it turn on its own again.</p>
+
+  <h2 id="cards">3. Style your cards</h2>
+  <p>The carousel doesn't draw the cards: each item is whatever widget you build, so background, border colour,
+  border width, corners and shadow are all yours. Use <code>.builder</code> to get each item's
+  <code>depth</code> (0 at the back, 1 at the front) and style the front card differently:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  itemCount: items.length,
+  itemSize: const Size(110, 140),
+  itemBuilder: (context, index, depth) {
+    final isFront = depth &gt; 0.97;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.indigo.shade400,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isFront ? Colors.amber : Colors.white24,
+          width: isFront ? 4 : 1.5,
+        ),
+      ),
+      child: Center(child: Text(items[index])),
+    );
+  },
+)</code></pre>
+
+  <h2 id="expand">4. Cards that open into a page</h2>
+  <p>For ready-made cards whose front card expands into a full-screen page, use
+  <code>MerryGoRoundCardCarousel</code>. Give it a style, a card builder and a detail builder:</p>
+<pre><code class="language-dart">MerryGoRoundCardCarousel&lt;Trip&gt;(
+  items: trips,
+  style: const MerryGoRoundCardStyle(
+    backgroundColor: Color(0xFF263238),
+    borderColor: Color(0x33FFFFFF),
+    borderWidth: 1,
+  ),
+  frontStyle: const MerryGoRoundCardStyle(
+    backgroundColor: Color(0xFF263238),
+    borderColor: Color(0xFFFFC107),
+    borderWidth: 3,
+  ),
+  cardBuilder: (context, trip, index, depth) =&gt; TripCard(trip),
+  detailBuilder: (context, trip, index) =&gt; TripPage(trip),
+)</code></pre>
+  <p>Tap or swipe up the front card to open it; drag the page down or press back to close it. For photos, use
+  <code>MerryGoRoundImageCarousel(images: [...])</code>, which opens a zoomable, rotatable viewer.</p>
+
+  <h2 id="controller">5. Control it from code</h2>
+<pre><code class="language-dart">final controller = MerryGoRoundController();
+
+MerryGoRoundCarousel.builder(
+  controller: controller,
+  itemCount: items.length,
+  onSelectedItemChanged: (i) =&gt; loadDetails(items[i]),
+  itemBuilder: (context, i, depth) =&gt; MyCard(item: items[i]),
+);
+
+// Elsewhere:
+controller.next();
+controller.animateToIndex(3);</code></pre>
+  <p>Remember to <code>dispose()</code> the controller with the widget that owns it.</p>
+
+  <h2 id="next">Next steps</h2>
+  <ul>
+    <li>Read the <a href="{{ROOT}}documentation/">documentation</a> for every parameter, selection callbacks,
+      scrolling pages, accessibility and performance.</li>
+    <li>Browse the <a href="{{ROOT}}examples/">examples</a> and try them in the <a href="{{ROOT}}demo/">live demo</a>.</li>
+  </ul>
+</article>

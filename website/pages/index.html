@@ -1,0 +1,65 @@
+---
+title: Merry-Go-Round Carousel — 3D Rotating Carousel Widget for Flutter
+description: A spinning 3D carousel for Flutter. Swipe with momentum, snap to items, tap to bring forward and auto-rotate, on mobile, web and desktop.
+path:
+heading: Put your cards on a 3D ring. Let them spin.
+heading_accent: Let them spin.
+eyebrow: Open source · MIT · Flutter
+section: home
+schema: software
+layout: landing
+---
+<section class="home">
+  <div class="actions">
+    <a class="button primary" href="{{ROOT}}getting-started/">Get started</a>
+    <a class="button" href="{{ROOT}}demo/">Open the live demo</a>
+    <a class="button" href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">View on pub.dev</a>
+  </div>
+  <div class="install">
+<pre><code>flutter pub add merry_go_round_carousel</code></pre>
+  </div>
+  <div class="badges"><span>Cards that expand to full screen</span><span>Android · iOS · web · desktop</span><span>Screen reader and keyboard support</span><span>MIT</span></div>
+  <div class="media-row">
+    <figure><img src="{{ROOT}}assets/media/demo_mobile.gif" alt="Flutter 3D carousel spinning on a phone: swipe, tap to bring a card forward, auto-rotate" width="360" height="360" loading="lazy"><figcaption>On a phone</figcaption></figure>
+    <figure><img src="{{ROOT}}assets/media/demo_cards.gif" alt="Flutter card carousel: the front card expands into a full-screen page and is dragged back" width="300" height="545" loading="lazy"><figcaption>Cards that open (new in 0.5)</figcaption></figure>
+    <figure><img src="{{ROOT}}assets/media/demo_images.gif" alt="Flutter image carousel viewer: rotate, pinch to zoom and swipe between photos" width="270" height="491" loading="lazy"><figcaption>Image viewer (new in 0.5)</figcaption></figure>
+    <figure class="wide"><img src="{{ROOT}}assets/media/demo_web.gif" alt="Flutter 3D carousel on the web: mouse drag, scroll wheel and arrow keys" width="560" height="446" loading="lazy"><figcaption>On the web and desktop</figcaption></figure>
+  </div>
+
+  <p><strong>Merry-Go-Round Carousel</strong> (<code>merry_go_round_carousel</code>) puts your widgets on a
+  tilted <strong>3D ring</strong> that users spin with a swipe. The wheel keeps its momentum, snaps so an item
+  is always at the front, brings a tapped item forward and can turn on its own. Use it for pickers,
+  showcases and onboarding where seeing every option at once and picking one should feel playful.</p>
+
+<pre><code class="language-dart">MerryGoRoundCarousel(
+  autoRotate: true,
+  children: [for (final c in Colors.primaries.take(8)) ColoredBox(color: c)],
+)</code></pre>
+
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card"><span class="badge">New in 0.5</span><h3>Cards that open</h3><p><code>MerryGoRoundCardCarousel</code>: styled cards whose front card expands into a full-screen page, with shared elements, springs, drag-to-dismiss and a thumbnail bar.</p></div>
+    <div class="card"><span class="badge">New in 0.5</span><h3>Image viewer</h3><p><code>MerryGoRoundImageCarousel</code>: photos on the ring, opening into a viewer with zoom, pan, rotate and swipe between images.</p></div>
+    <div class="card"><span class="badge">3D</span><h3>A real ring</h3><p>Depth scaling, fading and perspective, with an optional center widget drawn between the back and front items.</p></div>
+    <div class="card"><span class="badge">Gesture</span><h3>Swipe with momentum</h3><p>Friction-based flings that snap so an item lands exactly at the front. Tap any item to bring it forward.</p></div>
+    <div class="card"><span class="badge">Motion</span><h3>Auto-rotate</h3><p>Turns on its own, pauses while the user interacts and resumes afterwards.</p></div>
+    <div class="card"><span class="badge">Control</span><h3>Controller</h3><p><code>next()</code>, <code>previous()</code>, <code>animateToIndex()</code>, <code>jumpToIndex()</code>, pause and resume, plus live state.</p></div>
+    <div class="card"><span class="badge">Web &amp; desktop</span><h3>Mouse, wheel and keys</h3><p>Mouse drag, wheel and trackpad, arrow keys, hover cursors, and a <code>scrollBehavior</code> that plays well inside scrolling pages.</p></div>
+    <div class="card"><span class="badge">Accessibility</span><h3>Everyone can use it</h3><p>Screen readers, reduced motion, keyboard activation and a visible focus outline for keyboard users.</p></div>
+  </div>
+
+  <h2>Where it fits</h2>
+  <p>The carousel works best for a small set of options, roughly 5 to 12.</p>
+  <div class="grid">
+    <a class="card" href="{{ROOT}}examples/#cards"><h3>Cards that open into pages</h3><p>Trips, products or profiles that expand into a detail page.</p></a>
+    <a class="card" href="{{ROOT}}examples/#images"><h3>Photo galleries</h3><p>A ring of photos with a zoomable, rotatable viewer.</p></a>
+    <a class="card" href="{{ROOT}}examples/#showcase"><h3>Product showcases</h3><p>Colours, variants or models, with details that update as the wheel stops.</p></a>
+    <a class="card" href="{{ROOT}}examples/#picker"><h3>Category and mode pickers</h3><p>Genres, cuisines, workout types or characters in a game.</p></a>
+    <a class="card" href="{{ROOT}}examples/#server"><h3>Options from a server</h3><p>Loading, error and retry states, keeping the same item at the front after a refresh.</p></a>
+    <a class="card" href="{{ROOT}}examples/#landing"><h3>Landing pages and kiosks</h3><p>An auto-rotating hero section or idle display.</p></a>
+  </div>
+
+  <p class="callout disambiguation"><strong>New in 0.5.0:</strong> the card carousel, the image viewer and snapshot
+  transitions for heavy cards. See the <a href="{{ROOT}}examples/#cards">examples</a> and what's next on the
+  <a href="{{ROOT}}roadmap/">roadmap</a>.</p>
+</section>

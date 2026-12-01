@@ -3,12 +3,19 @@
 Demo app for `merry_go_round_carousel`.
 
 ```
-flutter create .   # generates the platform folders
-flutter run
+flutter run                                   # Android and iOS folders are included
+flutter create --org com.boffincoders .       # only for web, macOS, Windows or Linux
 ```
 
-The app opens on the **Basic** page. Tap **From server** in the app bar for the
-second page, which loads its options from a mock API.
+The app opens on the **Basic** page. The app bar buttons open the other pages:
+
+- **Card carousel**: `MerryGoRoundCardCarousel` with styled trip cards, a
+  thumbnail bar and a shared icon; the front card expands into a detail page.
+  A chip turns snapshot transitions on and off.
+- **Image carousel**: `MerryGoRoundImageCarousel` with photos from
+  picsum.photos (needs a network connection) and the full-screen viewer.
+- **From server**: options loaded from a mock API, with loading, error and
+  retry states.
 
 ## Benchmarks
 

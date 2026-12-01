@@ -69,7 +69,8 @@ void main() {
     // Let images decode and the first frames settle before measuring.
     await Future<void>.delayed(const Duration(milliseconds: 800));
 
-    await binding.watchPerformance(
+    await _measureFrames(
+      binding,
       () => action(controller),
       reportKey: '${name}_${card.name}_$count',
     );
@@ -111,6 +112,34 @@ void main() {
       });
     }
   }
+}
+
+/// Records the frame timings of [action] and reports their summary under
+/// [reportKey].
+///
+/// Like `binding.watchPerformance`, without its garbage-collection counts:
+/// those need a connection from the device to the Dart VM service, which a
+/// physical Android phone refuses, failing every run.
+Future<void> _measureFrames(
+  IntegrationTestWidgetsFlutterBinding binding,
+  Future<void> Function() action, {
+  required String reportKey,
+}) async {
+  // The engine reports frame timings in batches, up to a second apart.
+  // Let earlier frames flush before measuring.
+  await Future<void>.delayed(const Duration(seconds: 2));
+  final timings = <ui.FrameTiming>[];
+  void watcher(List<ui.FrameTiming> batch) => timings.addAll(batch);
+  binding.addTimingsCallback(watcher);
+  await action();
+  // Wait until this run's last frames have been reported.
+  for (var i = 0; i < 20 && timings.isEmpty; i++) {
+    await Future<void>.delayed(const Duration(seconds: 1));
+  }
+  await Future<void>.delayed(const Duration(seconds: 2));
+  binding.removeTimingsCallback(watcher);
+  binding.reportData ??= <String, dynamic>{};
+  binding.reportData![reportKey] = FrameTimingSummarizer(timings).summary;
 }
 
 class _BenchApp extends StatelessWidget {

@@ -1,0 +1,117 @@
+---
+title: Flutter 3D Carousel Examples — Pickers, Showcases and Server Data
+description: Runnable Flutter examples for the 3D carousel: product showcases, category pickers, options loaded from a server and auto-rotating landing pages.
+path: examples/
+heading: Examples
+section: examples
+schema: article
+---
+<article>
+  <p>All the demo pages are in the <a href="{{ROOT}}demo/">live demo</a> and the
+  <a href="https://github.com/boffincoders/merry_go_round_carousel/tree/main/example" rel="noopener">example app</a>.
+  The carousel only deals in indexes, so the selected item is always <code>items[index]</code>.</p>
+
+  <h2 id="cards">Cards that open into a page</h2>
+  <p>The demo's <em>Card carousel</em> page: trip cards with a highlighted front card and a thumbnail bar. Tap or swipe
+  up the front card and it expands into a detail page, with the icon flying between the two.</p>
+<pre><code class="language-dart">MerryGoRoundCardCarousel&lt;Trip&gt;(
+  items: trips,
+  autoRotate: true,
+  physics: const ExpandableAnimationPhysics.spring(dampingRatio: 0.85),
+  style: MerryGoRoundCardStyle(
+    backgroundColor: scheme.surfaceContainerHighest,
+    borderColor: scheme.outlineVariant,
+    borderWidth: 1,
+  ),
+  frontStyle: MerryGoRoundCardStyle(
+    backgroundColor: scheme.surfaceContainerHighest,
+    borderColor: scheme.primary,
+    borderWidth: 3,
+  ),
+  cardBuilder: (context, trip, index, depth) =&gt; Column(children: [
+    ExpandableAnimationSlot(tag: 'icon', child: Icon(trip.icon)),
+    Text(trip.name),
+  ]),
+  detailBuilder: (context, trip, index) =&gt; TripPage(trip), // uses the same slot tag
+  thumbnailBuilder: (context, trip, index, selected) =&gt;
+      TripThumb(trip, selected: selected),
+)</code></pre>
+
+  <h2 id="images">Photo gallery</h2>
+  <p>The demo's <em>Image carousel</em> page: photos on the ring, opening into a viewer where you can zoom, rotate and
+  swipe between photos.</p>
+<pre><code class="language-dart">MerryGoRoundImageCarousel(
+  images: [for (final p in photos) NetworkImage(p.url)],
+  semanticLabels: [for (final p in photos) p.description],
+  showThumbnails: true,
+  autoRotate: true,
+  loadingBuilder: (context, index) =&gt;
+      const Center(child: CircularProgressIndicator()),
+)</code></pre>
+
+  <h2 id="showcase">Product showcase</h2>
+  <p>Show colours, variants or models on the ring and update the price and details underneath. Use
+  <code>onIndexChanged</code> for the live title and <code>onSelectedItemChanged</code> for anything expensive.</p>
+<pre><code class="language-dart">Column(
+  children: [
+    Text(products[front].name, style: Theme.of(context).textTheme.headlineMedium),
+    MerryGoRoundCarousel.builder(
+      itemCount: products.length,
+      itemSize: const Size(120, 160),
+      tilt: 0.28,
+      onIndexChanged: (i) =&gt; setState(() =&gt; front = i),
+      onSelectedItemChanged: (i) =&gt; loadPrice(products[i].id),
+      itemBuilder: (context, i, depth) =&gt;
+          ProductCard(product: products[i], highlighted: depth &gt; 0.97),
+    ),
+  ],
+)</code></pre>
+
+  <h2 id="picker">Category or mode picker</h2>
+  <p>Genres, cuisines, workout types, characters or levels: a small set where picking should feel playful. Add a
+  center widget, like the pole in the demo, and next and previous buttons for people who prefer tapping.</p>
+<pre><code class="language-dart">final controller = MerryGoRoundController();
+
+MerryGoRoundCarousel.builder(
+  controller: controller,
+  itemCount: rides.length,
+  center: const Pole(),
+  onItemTap: (i) =&gt; startRide(rides[i]),
+  itemBuilder: (context, i, depth) =&gt; RideCard(ride: rides[i]),
+);
+
+IconButton(onPressed: controller.previous, icon: const Icon(Icons.chevron_left));
+IconButton(onPressed: controller.next, icon: const Icon(Icons.chevron_right));</code></pre>
+
+  <h2 id="server">Options loaded from a server</h2>
+  <p>The demo's <em>From server</em> page loads destinations from a mock REST API, with loading, error and retry
+  states. It keeps the same destination at the front after a refresh, and uses <code>horizontalOnly</code> so the
+  mouse wheel scrolls the details section on the web.</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  controller: controller,
+  itemCount: items.length,
+  scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly,
+  onSelectedItemChanged: (i) =&gt; setState(() =&gt; selected = items[i]),
+  onItemTap: (i) =&gt; openDetails(items[i]),
+  itemBuilder: (context, i, depth) =&gt; DestinationCard(item: items[i]),
+);
+
+// Or at any time:
+final current = items[controller.currentIndex];</code></pre>
+
+  <h2 id="landing">Landing pages, portfolios and kiosks</h2>
+  <p>An eye-catching hero section or idle display that turns on its own and pauses while someone interacts. On the
+  web, the mouse wheel and arrow keys turn it too.</p>
+<pre><code class="language-dart">MerryGoRoundCarousel(
+  autoRotate: true,
+  autoRotateSpeed: 0.25,
+  autoRotateResumeDelay: const Duration(seconds: 4),
+  center: const CompanyLogo(),
+  children: [for (final project in projects) ProjectCard(project: project)],
+)</code></pre>
+
+  <h2 id="when-not">When to use something else</h2>
+  <p>If there are many items (dozens or more), or users need to scan them quickly, a scrolling list, grid or
+  <code>PageView</code> serves them better than a wheel. A flat slider such as <code>carousel_slider</code> shows one
+  page at a time; this carousel shows every item at once around a ring.</p>
+</article>

@@ -1,0 +1,57 @@
+---
+title: Merry-Go-Round Carousel Roadmap — What's Next for the Flutter Carousel
+description: What shipped in 0.5.0 (card carousel, image viewer, snapshot transitions) and what's planned next for the Flutter 3D carousel.
+path: roadmap/
+heading: Roadmap
+section: roadmap
+schema: article
+---
+<article>
+  <p>What has shipped and what's planned next. Plans can change; ideas and feedback are welcome in the
+  <a href="https://github.com/boffincoders/merry_go_round_carousel/issues" rel="noopener">issue tracker</a>.</p>
+
+  <h2 id="shipped">Shipped in 0.5.0</h2>
+  <ul>
+    <li><strong>Built-in card carousel</strong> (<a href="{{ROOT}}documentation/#cards"><code>MerryGoRoundCardCarousel</code></a>):
+      styled cards with background, border colour and width, corners and shadow, a separate front-card style, and a
+      thumbnail bar. The front card expands into a full-screen page and goes back with a drag, the back button or
+      Escape.</li>
+    <li><strong>Shared-element transitions</strong> between a card and its page (<code>ExpandableAnimationSlot</code>).</li>
+    <li><strong>Gestures</strong>: tap or swipe up to open; the page follows your finger as you drag it down to close,
+      and settles with a spring.</li>
+    <li><strong>Custom expanded size and position</strong>: full screen, a dialog, a sheet or your own bounds
+      (<code>mode</code>).</li>
+    <li><strong>Nested expandable content</strong>: an <code>ExpandableAnimation</code> inside an opened page works
+      as usual.</li>
+    <li><strong>Image viewer</strong> (<a href="{{ROOT}}documentation/#images"><code>MerryGoRoundImageCarousel</code></a>):
+      pinch to zoom, pan, two-finger rotation and a rotate button, double-tap zoom, swiping between images, and the ring
+      follows the image you close on.</li>
+    <li><strong>Snapshot transitions</strong> (<a href="{{ROOT}}documentation/#snapshots"><code>snapshotTransitions</code></a>)
+      for heavy cards.</li>
+  </ul>
+
+  <h2 id="next">Planned next</h2>
+  <ul>
+    <li><strong>Open by dragging</strong>: the card follows your finger while it opens, not only while it closes.</li>
+    <li><strong>Android predictive back</strong>: preview the collapse while the back swipe is in progress. Today the
+      back gesture closes the page once it completes.</li>
+    <li><strong>Snapshots while spinning</strong>: an option to draw heavy cards from snapshots while the ring turns,
+      if the benchmarks show it helps compared with <code>addRepaintBoundaries</code>.</li>
+    <li><strong>Benchmarks on real devices</strong>: frame timings on Android phones and iPhones, including the expand
+      and collapse transitions, published on the <a href="{{ROOT}}benchmarks/">benchmarks</a> page.</li>
+    <li><strong>More testing</strong>: runs on physical Android and iOS devices, and integration tests for mouse, wheel,
+      keyboard and focus on the web, Windows and Linux.</li>
+  </ul>
+
+  <h2 id="released">Earlier releases</h2>
+  <ul>
+    <li><strong>0.4.x</strong>: next, previous and taps right after a mouse-wheel scroll are no longer undone; live web
+      demo.</li>
+    <li><strong>0.3.0</strong>: <code>scrollBehavior</code> for scrolling pages, <code>scrollWheelSensitivity</code>
+      and a keyboard focus outline.</li>
+    <li><strong>0.2.0</strong>: <code>onSelectedItemChanged</code>, drag callbacks, screen reader and reduced-motion
+      support.</li>
+  </ul>
+  <p>The full history is in the
+  <a href="https://pub.dev/packages/merry_go_round_carousel/changelog" rel="noopener">changelog</a>.</p>
+</article>

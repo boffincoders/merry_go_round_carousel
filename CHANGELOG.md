@@ -1,3 +1,25 @@
+## 0.5.0
+
+**New**
+- `MerryGoRoundCardCarousel`: a ready-made card carousel. Items are drawn as styled cards, and the front card expands into a full-screen detail view (tap it, swipe it up, or press Enter). Drag the view down, press back or Escape, or call `collapse()` to put it back on the ring. Includes a thumbnail bar (`thumbnailBuilder`), shared elements (`ExpandableAnimationSlot`), springs (`physics`), dialogs, sheets and custom bounds (`mode`), and `expand()`/`collapse()` from code through `MerryGoRoundCardCarouselState`. Auto-rotation moves forwards through the items (like `next()`) and stops while a card is open.
+- `MerryGoRoundCardStyle` and `MerryGoRoundCard`: background colour or gradient, border colour and width, corner radius, shadow and padding. Use `frontStyle` for a different look at the front; cards blend between the two.
+- `MerryGoRoundImageCarousel`: a ring of images with a full-screen viewer: pinch to zoom, pan, two-finger rotation and a rotate button, double-tap zoom, and swiping between images. Closing the viewer on another image turns the ring to it. Images are precached; `loadingBuilder` and `errorBuilder` customise loading and errors.
+- `snapshotTransitions`: draws the card and the expanded view from snapshots while they morph, to keep transitions smooth with heavy content.
+- `ExpandableAnimation`, `ExpandableAnimationSlot`, `ExpandableAnimationMode`, `ExpandableAnimationPhysics` and `ExpandableAnimationGestureConfig` are exported from this package.
+
+**Fixes**
+- A stateful item lost its state (and was rebuilt from scratch) each time it reached the exact front of the ring or gained the keyboard focus outline, because a wrapper widget was added and removed. Items now keep the same widget tree wherever they are on the ring.
+
+**Requirements**
+- Now depends on [expandable_animation](https://pub.dev/packages/expandable_animation) `^0.4.1`, which provides the expand and collapse transitions (0.4.1 lets diagonal pinches zoom in the image viewer).
+- Minimum Flutter 3.27 and Dart 3.6 (was Flutter 3.10 and Dart 3.0).
+
+**Example and docs**
+- New "Card carousel" and "Image carousel" pages in the example app and the live demo.
+- The example app's id is now `com.boffincoders.merryGoRoundCarouselExample` on Android and iOS, and its `android/` and `ios/` folders are in the repository.
+- Frame-timing benchmark results from a real Android phone (Snapdragon 765G) on the website. The benchmark no longer needs a connection to the Dart VM service, which physical Android devices refuse.
+- Website with documentation, examples, benchmarks and a roadmap: https://boffincoders.github.io/merry_go_round_carousel/ (the live demo moved to `/demo/`).
+
 ## 0.4.1
 
 **Docs**

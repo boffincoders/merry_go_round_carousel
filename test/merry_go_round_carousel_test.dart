@@ -452,7 +452,10 @@ void main() {
       );
       final found = boxes.evaluate();
       if (found.isEmpty) return null;
-      return (found.single.widget as DecoratedBox).decoration;
+      final decoration = (found.single.widget as DecoratedBox).decoration;
+      // Every item keeps an (empty) outline box, so its widget tree doesn't
+      // change when it gains or loses focus.
+      return decoration == const BoxDecoration() ? null : decoration;
     }
 
     testWidgets('shows on the front item when focused with the keyboard',

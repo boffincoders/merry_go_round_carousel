@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:merry_go_round_carousel/merry_go_round_carousel.dart';
 
+import 'cards_demo.dart';
+import 'images_demo.dart';
 import 'server_demo.dart';
 
 void main() => runApp(const DemoApp());
@@ -54,6 +56,9 @@ class _DemoPageState extends State<DemoPage> {
     super.dispose();
   }
 
+  void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   /// Card size for the current screen width: phone, tablet or desktop.
   static Size _itemSizeFor(double width) {
     if (width >= 1024) return const Size(180, 230);
@@ -71,12 +76,20 @@ class _DemoPageState extends State<DemoPage> {
       appBar: AppBar(
         title: const Text('Merry-go-round carousel'),
         actions: [
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Card carousel',
+            icon: const Icon(Icons.style_outlined),
+            onPressed: () => _open(context, const CardsDemoPage()),
+          ),
+          IconButton(
+            tooltip: 'Image carousel',
+            icon: const Icon(Icons.photo_library_outlined),
+            onPressed: () => _open(context, const ImagesDemoPage()),
+          ),
+          IconButton(
+            tooltip: 'From server',
             icon: const Icon(Icons.cloud_download_outlined),
-            label: const Text('From server'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ServerDemoPage()),
-            ),
+            onPressed: () => _open(context, const ServerDemoPage()),
           ),
         ],
       ),

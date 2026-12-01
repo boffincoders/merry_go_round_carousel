@@ -1,0 +1,247 @@
+---
+title: Merry-Go-Round Carousel Documentation — Flutter 3D Carousel API
+description: Reference for MerryGoRoundCarousel and its controller: every parameter, selection callbacks, scrolling pages, accessibility and performance.
+path: documentation/
+heading: Documentation
+section: documentation
+schema: article
+---
+<article>
+  <nav class="toc" aria-label="On this page">
+    <strong>On this page</strong>
+    <ul>
+      <li><a href="#constructors">Constructors</a></li>
+      <li><a href="#parameters">Parameters</a></li>
+      <li><a href="#controller">Controller</a></li>
+      <li><a href="#cards">Card carousel</a></li>
+      <li><a href="#card-style">Card style</a></li>
+      <li><a href="#images">Image carousel</a></li>
+      <li><a href="#snapshots">Snapshot transitions</a></li>
+      <li><a href="#selection">Selection: while spinning vs. at rest</a></li>
+      <li><a href="#sizes">Phones, tablets and web</a></li>
+      <li><a href="#scrolling">Inside a scrolling page</a></li>
+      <li><a href="#accessibility">Accessibility</a></li>
+      <li><a href="#performance">Performance</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="constructors">Constructors</h2>
+  <p><code>MerryGoRoundCarousel(children: [...])</code> takes a fixed list of widgets. The same widget instances
+  are reused on every frame, so Flutter skips rebuilding them.</p>
+  <p><code>MerryGoRoundCarousel.builder(itemCount: n, itemBuilder: (context, index, depth) =&gt; ...)</code>
+  builds items on demand and passes each item's <code>depth</code>: 0 at the very back, 1 at the front. Use it to
+  highlight the front card or to build items from data.</p>
+
+  <h2 id="parameters">Parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>radius</code></td><td>auto</td><td>Ring radius in logical pixels. When null it is sized from the item count and <code>itemSpacing</code>, and shrunk to fit narrow screens</td></tr>
+      <tr><td><code>itemSpacing</code></td><td><code>1.6</code></td><td>Space per item around the ring, in item widths (used when <code>radius</code> is null)</td></tr>
+      <tr><td><code>itemSize</code></td><td><code>Size(110, 150)</code></td><td>Size of each item before depth scaling</td></tr>
+      <tr><td><code>tilt</code></td><td><code>0.25</code></td><td>How much the ring is seen from above (0 = flat side view)</td></tr>
+      <tr><td><code>backScale</code> / <code>backOpacity</code></td><td><code>0.55</code> / <code>0.55</code></td><td>Scale and opacity of the item at the very back</td></tr>
+      <tr><td><code>faceOutward</code></td><td><code>true</code></td><td>Turn items in 3D to follow the ring</td></tr>
+      <tr><td><code>perspective</code></td><td><code>0.0015</code></td><td>Strength of the 3D perspective</td></tr>
+      <tr><td><code>autoRotate</code></td><td><code>false</code></td><td>Keep turning on its own</td></tr>
+      <tr><td><code>autoRotateSpeed</code></td><td><code>0.35</code></td><td>Radians per second (negative reverses)</td></tr>
+      <tr><td><code>autoRotateResumeDelay</code></td><td><code>2s</code></td><td>Pause after the user lets go</td></tr>
+      <tr><td><code>enableDrag</code></td><td><code>true</code></td><td>Allow swiping</td></tr>
+      <tr><td><code>dragSensitivity</code></td><td><code>1.0</code></td><td>Multiplier for drag, fling and (unless <code>scrollWheelSensitivity</code> is set) scroll wheel</td></tr>
+      <tr><td><code>scrollBehavior</code></td><td><code>always</code></td><td>Which mouse-wheel / trackpad scrolls rotate the carousel: <code>always</code>, <code>horizontalOnly</code>, <code>whenFocused</code> or <code>never</code>. See <a href="#scrolling">Inside a scrolling page</a></td></tr>
+      <tr><td><code>scrollWheelSensitivity</code></td><td><code>dragSensitivity</code></td><td>Multiplier for scroll-wheel distance only</td></tr>
+      <tr><td><code>enableScrollWheel</code></td><td><code>true</code></td><td><strong>Deprecated</strong>: use <code>scrollBehavior: MerryGoRoundScrollBehavior.never</code> instead of <code>false</code></td></tr>
+      <tr><td><code>enableKeyboard</code></td><td><code>true</code></td><td>Left and right arrow keys rotate it once it has focus</td></tr>
+      <tr><td><code>snapToItem</code></td><td><code>true</code></td><td>Settle with an item at the front</td></tr>
+      <tr><td><code>friction</code></td><td><code>0.08</code></td><td>Fraction of fling speed kept after 1 s</td></tr>
+      <tr><td><code>rotateOnTap</code></td><td><code>true</code></td><td>Tap an item to bring it forward</td></tr>
+      <tr><td><code>onIndexChanged</code></td><td>–</td><td>Front item changed (also fires for items that only pass the front during a spin)</td></tr>
+      <tr><td><code>onSelectedItemChanged</code></td><td>–</td><td>The wheel came to rest on a different item. Use this for expensive work such as loading details</td></tr>
+      <tr><td><code>onItemTap</code></td><td>–</td><td>Item tapped, or Enter/Space pressed while focused</td></tr>
+      <tr><td><code>onDragStart</code> / <code>onDragEnd</code></td><td>–</td><td>The user started / stopped dragging</td></tr>
+      <tr><td><code>center</code></td><td>–</td><td>Widget in the middle of the ring</td></tr>
+      <tr><td><code>addRepaintBoundaries</code></td><td><code>true</code></td><td>Wrap each item in a <code>RepaintBoundary</code> so moving it doesn't repaint its contents</td></tr>
+      <tr><td><code>semanticLabel</code></td><td>–</td><td>What screen readers call the carousel, e.g. "Destinations"</td></tr>
+      <tr><td><code>semanticValueBuilder</code></td><td><code>"3 of 8"</code></td><td>Position text read by screen readers (override to translate)</td></tr>
+      <tr><td><code>showFocusHighlight</code></td><td><code>true</code></td><td>Outline the front item while the carousel has keyboard focus</td></tr>
+      <tr><td><code>focusDecoration</code></td><td>3 px rounded border</td><td>Decoration for that outline. The default colour is <code>DefaultSelectionStyle.cursorColor</code> (the theme's primary colour in a <code>MaterialApp</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="controller">Controller</h2>
+  <p><code>MerryGoRoundController</code> drives the carousel from outside and notifies its listeners when the
+  front item changes.</p>
+  <table>
+    <thead><tr><th>Member</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>next()</code> / <code>previous()</code></td><td>Bring the next or previous item to the front. Quick repeated calls add up.</td></tr>
+      <tr><td><code>animateToIndex(i)</code></td><td>Rotate the short way round until item <code>i</code> is at the front.</td></tr>
+      <tr><td><code>jumpToIndex(i)</code></td><td>Put item <code>i</code> at the front without animating.</td></tr>
+      <tr><td><code>pauseAutoRotate()</code> / <code>resumeAutoRotate()</code></td><td>Pause and resume automatic rotation.</td></tr>
+      <tr><td><code>currentIndex</code>, <code>angle</code></td><td>The item nearest the front, and the wheel's rotation in radians.</td></tr>
+      <tr><td><code>isMoving</code>, <code>isAutoRotating</code></td><td>Whether the wheel is moving at all, and whether auto-rotation is turning it.</td></tr>
+      <tr><td><code>initialIndex</code></td><td>The item placed at the front when the wheel is first built.</td></tr>
+    </tbody>
+  </table>
+  <p><code>next()</code>, <code>previous()</code> and <code>animateToIndex()</code> return a <code>Future</code>
+  that completes when the rotation finishes. A drag, a scroll-wheel turn, a jump or a change in item count cancels
+  any running animation.</p>
+
+  <h2 id="cards">Card carousel</h2>
+  <p><code>MerryGoRoundCardCarousel&lt;T&gt;</code> draws each item as a styled card and lets the front card expand into
+  a full-screen view. Tap the front card, swipe it up, or press Enter; drag the view down, press back or Escape, or call
+  <code>ExpandableAnimation.of(context).collapse()</code> inside it to put it back. Tapping a side card turns the ring
+  to it first.</p>
+  <table>
+    <thead><tr><th>Parameter</th><th>Default</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>items</code></td><td>required</td><td>The items, one card each.</td></tr>
+      <tr><td><code>cardBuilder</code></td><td>required</td><td>Builds a card's content: <code>(context, item, index, depth)</code>. The carousel draws the card itself.</td></tr>
+      <tr><td><code>detailBuilder</code></td><td>required</td><td>Builds the expanded view: <code>(context, item, index)</code>.</td></tr>
+      <tr><td><code>style / frontStyle</code></td><td>white card / <code>style</code></td><td>The look of the cards, and of the card at the front. Cards blend between the two.</td></tr>
+      <tr><td><code>expandedColor</code></td><td>front background</td><td>Surface color of the expanded view.</td></tr>
+      <tr><td><code>expandedBorderRadius</code></td><td>square</td><td>Corner radius of the expanded view.</td></tr>
+      <tr><td><code>mode</code></td><td>full screen</td><td>Where it opens: <code>ExpandableAnimationMode.fullscreen()</code>, <code>.dialog()</code>, <code>.sheet()</code> or <code>.custom()</code>.</td></tr>
+      <tr><td><code>physics / duration / curve</code></td><td>400 ms ease</td><td>Spring physics, or a duration and curve, for opening and closing.</td></tr>
+      <tr><td><code>enableDragToDismiss</code></td><td>true</td><td>Drag the expanded view down to close it.</td></tr>
+      <tr><td><code>expandOnTap / expandOnSwipeUp</code></td><td>true / true</td><td>How the front card opens. Enter or Space opens it too while the carousel has focus.</td></tr>
+      <tr><td><code>snapshotTransitions</code></td><td>false</td><td>Draw the card and the view from snapshots while they morph.</td></tr>
+      <tr><td><code>thumbnailBuilder</code></td><td>null</td><td>Builds a thumbnail bar under the ring: <code>(context, item, index, selected)</code>. Tapping one turns the ring.</td></tr>
+      <tr><td><code>thumbnailSize / thumbnailSpacing</code></td><td>48 × 48 / 8</td><td>Size of and space between thumbnails.</td></tr>
+      <tr><td><code>onExpanded / onCollapsed</code></td><td>—</td><td>Called with the index when a card has opened or closed.</td></tr>
+    </tbody>
+  </table>
+  <p>It also takes the ring's main options: <code>controller</code>, <code>initialIndex</code>, <code>itemSize</code>
+  (140 × 190), <code>radius</code>, <code>itemSpacing</code>, <code>tilt</code>, <code>autoRotate</code> (stops while a card
+  is open), <code>autoRotateSpeed</code>, <code>center</code>, <code>semanticLabel</code>, <code>scrollBehavior</code>,
+  <code>enableKeyboard</code>, <code>onIndexChanged</code> and <code>onSelectedItemChanged</code>.</p>
+  <p>To open or close a card from code, give the carousel a
+  <code>GlobalKey&lt;MerryGoRoundCardCarouselState&lt;T&gt;&gt;</code> and call <code>expand(index)</code> (it turns the
+  ring first if needed) or <code>collapse()</code>. <code>expandedIndex</code> tells you which card is open.</p>
+  <p>For parts that should fly between the card and the page, such as an image or an icon, wrap both copies in
+  <code>ExpandableAnimationSlot(tag: 'photo', child: ...)</code>.</p>
+  <p class="callout">The transitions come from our
+  <a href="https://boffincoders.github.io/expandable_animation/">expandable_animation</a> package. Its
+  <code>ExpandableAnimation</code>, <code>ExpandableAnimationSlot</code>, <code>ExpandableAnimationMode</code>,
+  <code>ExpandableAnimationPhysics</code> and <code>ExpandableAnimationGestureConfig</code> are exported from this
+  package, so one import is enough.</p>
+
+  <h2 id="card-style">Card style</h2>
+  <p><code>MerryGoRoundCardStyle</code> describes a card: <code>backgroundColor</code> or <code>gradient</code>,
+  <code>borderColor</code> and <code>borderWidth</code>, <code>borderRadius</code> (16 by default),
+  <code>boxShadow</code>, <code>padding</code> and <code>clipBehavior</code>. It has <code>copyWith</code> and
+  <code>lerp</code>. <code>MerryGoRoundCard(style: ..., child: ...)</code> draws a style on its own, for example inside
+  a plain <code>MerryGoRoundCarousel</code>.</p>
+<pre><code class="language-dart">const style = MerryGoRoundCardStyle(
+  backgroundColor: Color(0xFF3F51B5),
+  borderColor: Color(0x3DFFFFFF),
+  borderWidth: 1.5,
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+);
+final front = style.copyWith(borderColor: const Color(0xFFFFC107), borderWidth: 4);</code></pre>
+
+  <h2 id="images">Image carousel</h2>
+  <p><code>MerryGoRoundImageCarousel</code> puts images on the ring and opens the front one in a full-screen viewer:
+  pinch to zoom, pan, twist with two fingers or tap the rotate button, double-tap to zoom, and swipe to the other
+  images. While zoomed in, a sideways drag pans the image instead of changing pages. Closing the viewer on a
+  different image turns the ring to it. Images are loaded ahead of time.</p>
+  <table>
+    <thead><tr><th>Parameter</th><th>Default</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>images</code></td><td>required</td><td>Any <code>ImageProvider</code>s: assets, network images, files or memory.</td></tr>
+      <tr><td><code>semanticLabels</code></td><td>null</td><td>A description of each image for screen readers.</td></tr>
+      <tr><td><code>fit</code></td><td><code>BoxFit.cover</code></td><td>How each image fills its card. The viewer always shows the whole image.</td></tr>
+      <tr><td><code>style / frontStyle</code></td><td>dark card / <code>style</code></td><td>The look of the cards.</td></tr>
+      <tr><td><code>loadingBuilder / errorBuilder</code></td><td>card background</td><td>What a card shows while loading or after an error.</td></tr>
+      <tr><td><code>viewerBackgroundColor</code></td><td>black</td><td>The viewer's background.</td></tr>
+      <tr><td><code>maxScale</code></td><td>4</td><td>How far the viewer zooms in.</td></tr>
+      <tr><td><code>enableRotation</code></td><td>true</td><td>Two-finger rotation and the rotate button.</td></tr>
+      <tr><td><code>showThumbnails</code></td><td>false</td><td>A thumbnail bar under the ring.</td></tr>
+      <tr><td><code>snapshotTransitions, physics</code></td><td>false, null</td><td>As on the card carousel.</td></tr>
+    </tbody>
+  </table>
+  <p>It takes the same ring options as the card carousel.</p>
+
+  <h2 id="snapshots">Snapshot transitions</h2>
+  <p>With <code>snapshotTransitions: true</code>, the card and the expanded view are drawn from cached snapshots while
+  they morph, instead of being repainted every frame. This keeps transitions smooth when the content is expensive to
+  paint (large images, blurs, long lists). The live widgets come back as soon as the transition ends.</p>
+  <ul>
+    <li>Content that changes during the transition, such as an image that finishes loading, appears when it ends.</li>
+    <li>Snapshots are raster images, so they can look slightly soft while scaled up.</li>
+    <li>Platform views can't be snapshotted; they are painted normally.</li>
+  </ul>
+
+  <h2 id="selection">Selection: while spinning vs. at rest</h2>
+  <p><code>onIndexChanged</code> fires every time a different item reaches the front, including items that only pass
+  by during a fling. That suits a lightweight label but is too often for a network call.
+  <code>onSelectedItemChanged</code> fires only once the wheel has come to rest on a different item:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  // ...
+  onIndexChanged: (i) =&gt; setState(() =&gt; title = items[i].name), // cheap, live
+  onSelectedItemChanged: (i) =&gt; loadDetails(items[i].id),        // once settled
+);</code></pre>
+  <p>While <code>autoRotate</code> is turning the wheel it is never at rest, so <code>onSelectedItemChanged</code>
+  waits until rotation pauses, for example after the user taps or swipes.</p>
+
+  <h2 id="sizes">Phones, tablets and web</h2>
+  <p>When <code>radius</code> is null the ring is only as big as the items need, so on a wide screen it stays centered
+  instead of spreading edge to edge. To make the cards bigger on larger screens, pick <code>itemSize</code> from the
+  screen width:</p>
+<pre><code class="language-dart">Size itemSizeFor(double width) {
+  if (width &gt;= 1024) return const Size(180, 230); // desktop
+  if (width &gt;= 600) return const Size(150, 190);  // tablet
+  return const Size(110, 140);                    // phone
+}
+
+MerryGoRoundCarousel.builder(
+  itemSize: itemSizeFor(MediaQuery.sizeOf(context).width),
+  // ...
+);</code></pre>
+  <p>Use <code>itemSpacing</code> (or a fixed <code>radius</code>) to make the ring wider or tighter.</p>
+
+  <h2 id="scrolling">Inside a scrolling page</h2>
+  <p>By default any mouse-wheel or trackpad scroll over the carousel turns it, so the page can't scroll while the
+  pointer is over it. Inside a vertically scrolling page, use <code>horizontalOnly</code>: the wheel scrolls the page
+  as usual, and sideways trackpad swipes or Shift + wheel turn the carousel.</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly,
+  // ...
+);</code></pre>
+  <table>
+    <thead><tr><th><code>scrollBehavior</code></th><th>Turns the carousel</th><th>Goes to the page</th></tr></thead>
+    <tbody>
+      <tr><td><code>always</code> (default)</td><td>every scroll</td><td>nothing</td></tr>
+      <tr><td><code>horizontalOnly</code></td><td>horizontal scrolls, Shift + wheel</td><td>vertical scrolls</td></tr>
+      <tr><td><code>whenFocused</code></td><td>every scroll, once the carousel is clicked, tapped or tabbed to</td><td>every scroll until then</td></tr>
+      <tr><td><code>never</code></td><td>nothing</td><td>every scroll</td></tr>
+    </tbody>
+  </table>
+  <p>Dragging with a mouse or finger works the same in every mode.</p>
+
+  <h2 id="accessibility">Accessibility</h2>
+  <ul>
+    <li>Screen readers see the carousel as one adjustable control with your <code>semanticLabel</code> and its
+      position ("3 of 8"). Swiping up or down with TalkBack or VoiceOver moves to the next or previous item. Items are
+      read in list order and the front item is marked as selected.</li>
+    <li>Auto-rotation is switched off while a screen reader is running, so the position isn't announced over and over.</li>
+    <li>When the system asks for reduced motion, auto-rotation is switched off and next, previous and tap move
+      instantly instead of animating.</li>
+    <li>Keyboard: the left and right arrows rotate, and Enter or Space activates the front item (<code>onItemTap</code>).</li>
+    <li>While the carousel has keyboard focus, the front item gets an outline (<code>focusDecoration</code>). It only
+      appears for keyboard navigation, not after a click or tap. Turn it off with <code>showFocusHighlight: false</code>.</li>
+  </ul>
+
+  <h2 id="performance">Performance</h2>
+  <p>The wheel moves every item on every frame of a spin, so the item builder runs for every item on every frame.
+  To keep that cheap:</p>
+  <ul>
+    <li>Keep the cards' build methods light, and make anything that doesn't depend on <code>depth</code> a
+      <code>const</code> widget or build it once outside the builder.</li>
+    <li>Each item is wrapped in a <code>RepaintBoundary</code> (<code>addRepaintBoundaries</code>), so moving it
+      doesn't repaint its contents.</li>
+    <li>Do expensive work in <code>onSelectedItemChanged</code>, not <code>onIndexChanged</code>.</li>
+    <li>On a mid-range Android phone, 5–8 cards stay within a 60 Hz frame budget; from about 12 cards, painting
+      starts to drop frames. See the <a href="{{ROOT}}benchmarks/">benchmarks</a>, and measure with your own cards.</li>
+  </ul>
+</article>
