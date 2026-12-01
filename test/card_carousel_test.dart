@@ -124,9 +124,52 @@ void main() {
         child: SizedBox.expand(key: ValueKey('content')),
       ),
     ))));
-    // Inside the 3 px border and 5 px padding.
+    // Inside the 5 px padding; the border is drawn over the content, so its
+    // width doesn't change the layout.
     expect(tester.getSize(find.byKey(const ValueKey('content'))),
-        const Size(84, 84));
+        const Size(90, 90));
+  });
+
+  testWidgets(
+      'closing a card while the ring turns keeps the semantics tree valid',
+      (tester) async {
+    // Regression: a border width that changed as cards blended into
+    // frontStyle changed the layout in the frames where a closed card is
+    // shown again, which broke the semantics tree.
+    final semantics = tester.ensureSemantics();
+    const back = MerryGoRoundCardStyle(
+        backgroundColor: Colors.white,
+        borderColor: Colors.grey,
+        borderWidth: 1);
+    final front = back.copyWith(borderColor: Colors.purple, borderWidth: 3);
+    final controller = MerryGoRoundController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(MerryGoRoundCardCarousel<String>(
+      items: _names,
+      controller: controller,
+      autoRotate: true,
+      autoRotateSpeed: 0.25,
+      style: back,
+      frontStyle: front,
+      physics: const ExpandableAnimationPhysics.spring(dampingRatio: 0.85),
+      cardBuilder: (context, name, index, depth) =>
+          Center(key: ValueKey('card$index'), child: Text(name)),
+      detailBuilder: (context, name, index) => Text('Details of $name'),
+    )));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tapAt(tester.getCenter(_card(controller.currentIndex)));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.binding.handlePopRoute();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
   });
 
   testWidgets('a stateful item keeps its state when it reaches the front',

@@ -43,7 +43,8 @@ class MerryGoRoundCardStyle with Diagnosticable {
   final Gradient? gradient;
 
   /// The color of the border. No border is drawn when it is null or
-  /// [borderWidth] is 0.
+  /// [borderWidth] is 0. The border is drawn inside the card's edge, over the
+  /// content, so changing its width never moves the content.
   final Color? borderColor;
 
   /// The width of the border, in logical pixels. Defaults to 0 (no border).
@@ -193,29 +194,38 @@ class MerryGoRoundCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget? content = child;
-    if (content != null && style.padding != null) {
+    Widget content = child ?? const SizedBox.expand();
+    if (style.padding != null) {
       content = Padding(padding: style.padding!, child: content);
     }
-    if (content != null && style.clipBehavior != Clip.none) {
-      // Clip inside the border, so content never covers it.
-      final inner = style.borderColor == null || style.borderWidth == 0
-          ? style.borderRadius
-          : style.borderRadius -
-              BorderRadius.all(Radius.circular(style.borderWidth));
+    if (style.clipBehavior != Clip.none) {
       content = ClipRRect(
-        borderRadius: inner,
+        borderRadius: style.borderRadius,
         clipBehavior: style.clipBehavior,
         child: content,
       );
     }
     final hasBorder = style.borderColor != null && style.borderWidth > 0;
+    // The border is drawn over the content instead of insetting it, so the
+    // layout doesn't change when the border width does (for example as a
+    // card blends into `frontStyle`): the content doesn't jump, and only
+    // painting changes from frame to frame.
     return DecoratedBox(
-      decoration: style.toDecoration(),
-      child: Padding(
-        padding:
-            hasBorder ? EdgeInsets.all(style.borderWidth) : EdgeInsets.zero,
-        child: content ?? const SizedBox.expand(),
+      decoration: BoxDecoration(
+        color: style.gradient == null ? style.backgroundColor : null,
+        gradient: style.gradient,
+        borderRadius: style.borderRadius,
+        boxShadow: style.boxShadow,
+      ),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: style.borderRadius,
+          border: hasBorder
+              ? Border.all(color: style.borderColor!, width: style.borderWidth)
+              : null,
+        ),
+        child: content,
       ),
     );
   }
