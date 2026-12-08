@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// The look of a [MerryGoRoundCard]: background, border, corners and shadow.
@@ -199,7 +200,7 @@ class MerryGoRoundCard extends StatelessWidget {
       content = Padding(padding: style.padding!, child: content);
     }
     if (style.clipBehavior != Clip.none) {
-      content = ClipRRect(
+      content = _CardClip(
         borderRadius: style.borderRadius,
         clipBehavior: style.clipBehavior,
         child: content,
@@ -234,5 +235,103 @@ class MerryGoRoundCard extends StatelessWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(DiagnosticsProperty<MerryGoRoundCardStyle>('style', style));
+  }
+}
+
+/// Clips its child to rounded corners when painting and hit testing.
+///
+/// Unlike [ClipRRect], changing the corners doesn't mark the semantics tree
+/// dirty: cards blending into `frontStyle` change their corners every frame
+/// while the ring turns, and the rounded clip makes no difference to what a
+/// screen reader can reach.
+class _CardClip extends SingleChildRenderObjectWidget {
+  const _CardClip({
+    required this.borderRadius,
+    required this.clipBehavior,
+    super.child,
+  });
+
+  final BorderRadiusGeometry borderRadius;
+  final Clip clipBehavior;
+
+  @override
+  _RenderCardClip createRenderObject(BuildContext context) => _RenderCardClip(
+        borderRadius: borderRadius,
+        clipBehavior: clipBehavior,
+        textDirection: Directionality.maybeOf(context),
+      );
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCardClip renderObject) {
+    renderObject
+      ..borderRadius = borderRadius
+      ..clipBehavior = clipBehavior
+      ..textDirection = Directionality.maybeOf(context);
+  }
+}
+
+class _RenderCardClip extends RenderProxyBox {
+  _RenderCardClip({
+    required BorderRadiusGeometry borderRadius,
+    required Clip clipBehavior,
+    TextDirection? textDirection,
+  })  : _borderRadius = borderRadius,
+        _clipBehavior = clipBehavior,
+        _textDirection = textDirection;
+
+  BorderRadiusGeometry get borderRadius => _borderRadius;
+  BorderRadiusGeometry _borderRadius;
+  set borderRadius(BorderRadiusGeometry value) {
+    if (value == _borderRadius) return;
+    _borderRadius = value;
+    markNeedsPaint();
+  }
+
+  Clip get clipBehavior => _clipBehavior;
+  Clip _clipBehavior;
+  set clipBehavior(Clip value) {
+    if (value == _clipBehavior) return;
+    _clipBehavior = value;
+    markNeedsPaint();
+  }
+
+  TextDirection? get textDirection => _textDirection;
+  TextDirection? _textDirection;
+  set textDirection(TextDirection? value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsPaint();
+  }
+
+  RRect get _clip =>
+      _borderRadius.resolve(_textDirection).toRRect(Offset.zero & size);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!_clip.contains(position)) return false;
+    return super.hitTest(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) {
+      layer = null;
+      return;
+    }
+    layer = context.pushClipRRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      _clip,
+      super.paint,
+      clipBehavior: _clipBehavior,
+      oldLayer: layer as ClipRRectLayer?,
+    );
+  }
+
+  @override
+  void dispose() {
+    layer = null;
+    super.dispose();
   }
 }

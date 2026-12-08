@@ -50,9 +50,10 @@ schema: article
       <tr><td><code>dragSensitivity</code></td><td><code>1.0</code></td><td>Multiplier for drag, fling and (unless <code>scrollWheelSensitivity</code> is set) scroll wheel</td></tr>
       <tr><td><code>scrollBehavior</code></td><td><code>always</code></td><td>Which mouse-wheel / trackpad scrolls rotate the carousel: <code>always</code>, <code>horizontalOnly</code>, <code>whenFocused</code> or <code>never</code>. See <a href="#scrolling">Inside a scrolling page</a></td></tr>
       <tr><td><code>scrollWheelSensitivity</code></td><td><code>dragSensitivity</code></td><td>Multiplier for scroll-wheel distance only</td></tr>
-      <tr><td><code>enableScrollWheel</code></td><td><code>true</code></td><td><strong>Deprecated</strong>: use <code>scrollBehavior: MerryGoRoundScrollBehavior.never</code> instead of <code>false</code></td></tr>
-      <tr><td><code>enableKeyboard</code></td><td><code>true</code></td><td>Left and right arrow keys rotate it once it has focus</td></tr>
+      <tr><td><code>axis</code></td><td><code>horizontal</code></td><td><code>Axis.vertical</code> turns the ring round a horizontal axle (a drum): swipe up and down, up and down arrow keys</td></tr>
+      <tr><td><code>enableKeyboard</code></td><td><code>true</code></td><td>Arrow keys rotate it once it has focus (left/right, or up/down for a vertical ring)</td></tr>
       <tr><td><code>snapToItem</code></td><td><code>true</code></td><td>Settle with an item at the front</td></tr>
+      <tr><td><code>snapSpring</code></td><td>–</td><td><code>SpringDescription</code> to settle on an item with, keeping the release speed (an underdamped spring bounces)</td></tr>
       <tr><td><code>friction</code></td><td><code>0.08</code></td><td>Fraction of fling speed kept after 1 s</td></tr>
       <tr><td><code>rotateOnTap</code></td><td><code>true</code></td><td>Tap an item to bring it forward</td></tr>
       <tr><td><code>onIndexChanged</code></td><td>–</td><td>Front item changed (also fires for items that only pass the front during a spin)</td></tr>
@@ -61,6 +62,7 @@ schema: article
       <tr><td><code>onDragStart</code> / <code>onDragEnd</code></td><td>–</td><td>The user started / stopped dragging</td></tr>
       <tr><td><code>center</code></td><td>–</td><td>Widget in the middle of the ring</td></tr>
       <tr><td><code>addRepaintBoundaries</code></td><td><code>true</code></td><td>Wrap each item in a <code>RepaintBoundary</code> so moving it doesn't repaint its contents</td></tr>
+      <tr><td><code>itemDependsOnDepth</code></td><td><code>true</code></td><td><code>.builder</code> only. Set to <code>false</code> when items look the same at any depth: each is built once and reused while the ring turns</td></tr>
       <tr><td><code>semanticLabel</code></td><td>–</td><td>What screen readers call the carousel, e.g. "Destinations"</td></tr>
       <tr><td><code>semanticValueBuilder</code></td><td><code>"3 of 8"</code></td><td>Position text read by screen readers (override to translate)</td></tr>
       <tr><td><code>showFocusHighlight</code></td><td><code>true</code></td><td>Outline the front item while the carousel has keyboard focus</td></tr>
@@ -144,13 +146,16 @@ final front = style.copyWith(borderColor: const Color(0xFFFFC107), borderWidth: 
   <p><code>MerryGoRoundImageCarousel</code> puts images on the ring and opens the front one in a full-screen viewer:
   pinch to zoom, pan, twist with two fingers or tap the rotate button, double-tap to zoom, and swipe to the other
   images. While zoomed in, a sideways drag pans the image instead of changing pages. Closing the viewer on a
-  different image turns the ring to it. Images are loaded ahead of time.</p>
+  different image turns the ring to it. The ring decodes images at card size and loads those ahead of time; the
+  viewer loads the full image when it opens (and the ones on either side), showing the small version until
+  then.</p>
   <table>
     <thead><tr><th>Parameter</th><th>Default</th><th>Purpose</th></tr></thead>
     <tbody>
       <tr><td><code>images</code></td><td>required</td><td>Any <code>ImageProvider</code>s: assets, network images, files or memory.</td></tr>
       <tr><td><code>semanticLabels</code></td><td>null</td><td>A description of each image for screen readers.</td></tr>
       <tr><td><code>fit</code></td><td><code>BoxFit.cover</code></td><td>How each image fills its card. The viewer always shows the whole image.</td></tr>
+      <tr><td><code>resizeCardImages</code></td><td>true</td><td>Decode the ring's images at twice the card's longest side instead of full size. A 12-megapixel photo then takes about 4 MB instead of about 48 MB.</td></tr>
       <tr><td><code>style / frontStyle</code></td><td>dark card / <code>style</code></td><td>The look of the cards.</td></tr>
       <tr><td><code>loadingBuilder / errorBuilder</code></td><td>card background</td><td>What a card shows while loading or after an error.</td></tr>
       <tr><td><code>viewerBackgroundColor</code></td><td>black</td><td>The viewer's background.</td></tr>
@@ -233,9 +238,12 @@ MerryGoRoundCarousel.builder(
   </ul>
 
   <h2 id="performance">Performance</h2>
-  <p>The wheel moves every item on every frame of a spin, so the item builder runs for every item on every frame.
-  To keep that cheap:</p>
+  <p>The wheel moves every item on every frame of a spin. By default the item builder runs for every item on every
+  frame, so items can follow their <code>depth</code>. To keep that cheap:</p>
   <ul>
+    <li>If your items don't use <code>depth</code>, pass <code>itemDependsOnDepth: false</code> (or
+      <code>cardDependsOnDepth: false</code> on the card carousel): each item is built once and only moved while the
+      ring turns. The image carousel does this for you.</li>
     <li>Keep the cards' build methods light, and make anything that doesn't depend on <code>depth</code> a
       <code>const</code> widget or build it once outside the builder.</li>
     <li>Each item is wrapped in a <code>RepaintBoundary</code> (<code>addRepaintBoundaries</code>), so moving it

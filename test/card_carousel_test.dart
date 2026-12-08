@@ -30,12 +30,14 @@ MerryGoRoundCardCarousel<String> _cards({
   MerryGoRoundThumbnailBuilder<String>? thumbnailBuilder,
   ValueChanged<int>? onExpanded,
   ValueChanged<int>? onCollapsed,
+  Axis axis = Axis.horizontal,
 }) {
   return MerryGoRoundCardCarousel<String>(
     key: key,
     items: _names,
     controller: controller,
     expandOnTap: expandOnTap,
+    axis: axis,
     autoRotate: autoRotate,
     snapshotTransitions: snapshotTransitions,
     style: style,
@@ -170,6 +172,129 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     semantics.dispose();
+  });
+
+  testWidgets(
+      'closing a card while cards blend into other corners keeps the '
+      'semantics tree valid', (tester) async {
+    // Regression: the card clip marked semantics dirty every frame while its
+    // corners blended from style to frontStyle, which broke the semantics
+    // tree in the frames after a card closed.
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_app(MerryGoRoundCardCarousel<String>(
+      items: _names,
+      autoRotate: true,
+      autoRotateSpeed: 0.25,
+      frontStyle: MerryGoRoundCardCarousel.defaultStyle
+          .copyWith(borderRadius: BorderRadius.circular(28)),
+      cardBuilder: (context, name, index, depth) => const Icon(Icons.flight),
+      detailBuilder: (context, name, index) => Text('Details of $name'),
+    )));
+    for (var t = 0; t < 1500; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    tester
+        .state<MerryGoRoundCardCarouselState<String>>(
+            find.byType(MerryGoRoundCardCarousel<String>))
+        .expand();
+    for (var t = 0; t < 1200; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.textContaining('Details of'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    for (var t = 0; t < 1500; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
+  });
+
+  testWidgets('the card clip rounds painting and hit testing', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(Center(
+      child: SizedBox(
+        width: 100,
+        height: 100,
+        child: MerryGoRoundCard(
+          style: const MerryGoRoundCardStyle(
+              borderRadius: BorderRadius.all(Radius.circular(40))),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => taps++,
+          ),
+        ),
+      ),
+    ));
+    final box = tester.getRect(find.byType(MerryGoRoundCard));
+    await tester.tapAt(box.center);
+    expect(taps, 1);
+    // The very corner is outside the rounded clip.
+    await tester.tapAt(box.topLeft + const Offset(2, 2), buttons: 1);
+    expect(taps, 1);
+  });
+
+  testWidgets('cardDependsOnDepth: false builds each card once',
+      (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(_app(MerryGoRoundCardCarousel<String>(
+      items: _names,
+      autoRotate: true,
+      cardDependsOnDepth: false,
+      frontStyle: MerryGoRoundCardCarousel.defaultStyle
+          .copyWith(borderColor: Colors.purple, borderWidth: 3),
+      cardBuilder: (context, name, index, depth) {
+        calls++;
+        return Text(name);
+      },
+      detailBuilder: (context, name, index) => Text('Details of $name'),
+    )));
+    final first = calls;
+    expect(first, _names.length);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(calls, first);
+  });
+
+  testWidgets('a vertical card ring ignores swipe up and turns instead',
+      (tester) async {
+    final controller = MerryGoRoundController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(SizedBox(
+      height: 600,
+      child: _cards(controller: controller, axis: Axis.vertical),
+    )));
+    await tester.fling(_card(0), const Offset(0, -200), 1500);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Details of'), findsNothing);
+    expect(controller.currentIndex, isNot(0));
+  });
+
+  testWidgets('the keyboard focus outline has the front card\'s corners',
+      (tester) async {
+    const corners = BorderRadius.all(Radius.circular(22));
+    await tester.pumpWidget(_app(_cards(
+      frontStyle:
+          MerryGoRoundCardCarousel.defaultStyle.copyWith(borderRadius: corners),
+    )));
+    final ring =
+        tester.widget<MerryGoRoundCarousel>(find.byType(MerryGoRoundCarousel));
+    final outline = ring.focusDecoration! as BoxDecoration;
+    expect(outline.borderRadius, corners);
+    expect(outline.border, isNotNull);
+
+    // A custom outline is passed through as it is.
+    const custom = BoxDecoration(color: Color(0x22000000));
+    await tester.pumpWidget(_app(MerryGoRoundImageCarousel(
+      images: [MemoryImage(_pixel)],
+      focusDecoration: custom,
+    )));
+    expect(
+        tester
+            .widget<MerryGoRoundCarousel>(find.byType(MerryGoRoundCarousel))
+            .focusDecoration,
+        custom);
   });
 
   testWidgets('a stateful item keeps its state when it reaches the front',
@@ -401,6 +526,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 / 3'), findsNothing);
       expect(controller.currentIndex, 1);
+    });
+
+    testWidgets('the ring shows resized images and the viewer the originals',
+        (tester) async {
+      await tester.pumpWidget(_app(MerryGoRoundImageCarousel(
+        images: images,
+        semanticLabels: const ['One', 'Two', 'Three'],
+      )));
+      await tester.pumpAndSettle();
+      final card = tester.widget<Image>(_image('One'));
+      expect(card.image, isA<ResizeImage>());
+      final resized = card.image as ResizeImage;
+      expect(resized.imageProvider, images[0]);
+      // Twice the longest side of the default 140 × 190 card, at 3x.
+      final dpr = tester.view.devicePixelRatio;
+      expect(resized.width, (190 * dpr * 2).ceil());
+
+      await tester.tap(_image('One'));
+      await tester.pumpAndSettle();
+      final shown = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((i) => i.image)
+          .toList();
+      expect(shown, contains(images[0]));
+    });
+
+    testWidgets('resizeCardImages: false shows the originals on the ring',
+        (tester) async {
+      await tester.pumpWidget(_app(MerryGoRoundImageCarousel(
+        images: images,
+        resizeCardImages: false,
+        semanticLabels: const ['One', 'Two', 'Three'],
+      )));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Image>(_image('One')).image, images[0]);
     });
 
     testWidgets('the rotate button turns the image a quarter turn',

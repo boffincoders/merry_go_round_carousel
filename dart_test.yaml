@@ -1,1 +1,7 @@
 timeout: 30s
+
+tags:
+  golden:
+    # Golden images are generated on macOS. Pixel output differs slightly
+    # between platforms, so CI runs them only on macOS runners.
+    description: Pixel comparison tests for the ring, cards and viewer.

@@ -166,6 +166,23 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('vertical picker: swipe up picks the next mood', (tester) async {
+    await tester.pumpWidget(const DemoApp());
+    await _run(tester, const Duration(milliseconds: 500));
+    await tester.tap(find.byTooltip('Vertical picker'));
+    await _waitFor(tester, find.textContaining('Play Focus'));
+    // The home page's ring is still mounted under this page.
+    final drum = find.byType(MerryGoRoundCarousel).last;
+    final drag = await tester.startGesture(tester.getCenter(drum));
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, -12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await drag.up();
+    await _run(tester, const Duration(seconds: 2));
+    expect(find.textContaining('Play Workout'), findsOneWidget);
+  });
+
   testWidgets('from server page loads its options', (tester) async {
     await tester.pumpWidget(const DemoApp());
     await _run(tester, const Duration(milliseconds: 500));

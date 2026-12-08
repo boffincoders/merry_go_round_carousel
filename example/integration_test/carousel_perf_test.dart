@@ -37,6 +37,10 @@ enum Card {
 
   /// [image] with `addRepaintBoundaries: false`, for comparison.
   imageNoBoundaries,
+
+  /// [image] with `itemDependsOnDepth: false`: items are built once and
+  /// reused while the ring turns.
+  imageCached,
 }
 
 void main() {
@@ -139,7 +143,29 @@ Future<void> _measureFrames(
   await Future<void>.delayed(const Duration(seconds: 2));
   binding.removeTimingsCallback(watcher);
   binding.reportData ??= <String, dynamic>{};
-  binding.reportData![reportKey] = FrameTimingSummarizer(timings).summary;
+  binding.reportData![reportKey] = <String, dynamic>{
+    ...FrameTimingSummarizer(timings).summary,
+    ..._refreshRateSummary(binding, timings),
+  };
+}
+
+/// Frames that missed the display's own frame budget: 16.7 ms at 60 Hz,
+/// 11.1 ms at 90 Hz, 8.3 ms at 120 Hz. FrameTimingSummarizer only counts
+/// misses against 60 Hz.
+Map<String, dynamic> _refreshRateSummary(
+    IntegrationTestWidgetsFlutterBinding binding,
+    List<ui.FrameTiming> timings) {
+  final displays = binding.platformDispatcher.displays;
+  final hz = displays.isEmpty ? 60.0 : displays.first.refreshRate;
+  final budget = Duration(microseconds: (1e6 / hz).round());
+  return <String, dynamic>{
+    'refresh_rate_hz': hz,
+    'frame_budget_millis': budget.inMicroseconds / 1000,
+    'missed_build_at_refresh_rate':
+        timings.where((t) => t.buildDuration > budget).length,
+    'missed_raster_at_refresh_rate':
+        timings.where((t) => t.rasterDuration > budget).length,
+  };
 }
 
 class _BenchApp extends StatelessWidget {
@@ -170,6 +196,7 @@ class _BenchApp extends StatelessWidget {
             autoRotate: autoRotate,
             autoRotateSpeed: 0.8,
             addRepaintBoundaries: card != Card.imageNoBoundaries,
+            itemDependsOnDepth: card != Card.imageCached,
             itemBuilder: (context, index, depth) => card == Card.simple
                 ? _SimpleCard(index: index)
                 : _ImageCard(

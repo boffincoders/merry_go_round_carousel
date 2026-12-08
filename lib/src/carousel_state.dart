@@ -19,6 +19,10 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
   Timer? _scrollEndTimer;
   final FocusNode _focusNode = FocusNode(debugLabel: 'MerryGoRoundCarousel');
 
+  /// Items built once and reused while the ring turns, when
+  /// `itemDependsOnDepth` is false.
+  final Map<int, Widget> _itemCache = <int, Widget>{};
+
   /// Front item the last time the wheel was at rest.
   int _settledIndex = 0;
 
@@ -96,6 +100,7 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _itemCache.clear();
     _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     _accessibleNavigation =
         MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
@@ -105,6 +110,7 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
   @override
   void didUpdateWidget(MerryGoRoundCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _itemCache.clear();
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?._detach(this);
       widget.controller?._attach(this);

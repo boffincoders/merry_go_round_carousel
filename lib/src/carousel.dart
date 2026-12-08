@@ -22,16 +22,13 @@ class MerryGoRoundCarousel extends StatefulWidget {
     this.autoRotateResumeDelay = const Duration(seconds: 2),
     this.enableDrag = true,
     this.dragSensitivity = 1.0,
-    @Deprecated('Use scrollBehavior instead. '
-        'enableScrollWheel: false is scrollBehavior: '
-        'MerryGoRoundScrollBehavior.never. '
-        'This was deprecated after v0.2.0.')
-    this.enableScrollWheel = true,
     this.scrollBehavior = MerryGoRoundScrollBehavior.always,
     this.scrollWheelSensitivity,
     this.enableKeyboard = true,
     this.snapToItem = true,
     this.friction = 0.08,
+    this.snapSpring,
+    this.axis = Axis.horizontal,
     this.rotateOnTap = true,
     this.tapAnimationDuration = const Duration(milliseconds: 500),
     this.onIndexChanged,
@@ -48,6 +45,8 @@ class MerryGoRoundCarousel extends StatefulWidget {
   })  : itemCount = children.length,
         itemBuilder =
             ((BuildContext _, int index, double __) => children[index]),
+        // The same widgets every frame: Flutter skips rebuilding them.
+        itemDependsOnDepth = true,
         assert(initialIndex >= 0),
         assert((radius ?? 1) > 0 && (radius ?? 1) < double.infinity),
         assert(itemSpacing > 0 && itemSpacing < double.infinity),
@@ -63,10 +62,6 @@ class MerryGoRoundCarousel extends StatefulWidget {
                 (scrollWheelSensitivity > 0 &&
                     scrollWheelSensitivity < double.infinity),
             'scrollWheelSensitivity must be positive and finite'),
-        assert(
-            enableScrollWheel ||
-                scrollBehavior == MerryGoRoundScrollBehavior.always,
-            'Set scrollBehavior only; enableScrollWheel is deprecated'),
         assert(friction > 0 && friction < 1);
 
   /// Creates a wheel whose items are built on demand.
@@ -74,6 +69,7 @@ class MerryGoRoundCarousel extends StatefulWidget {
     super.key,
     required this.itemCount,
     required this.itemBuilder,
+    this.itemDependsOnDepth = true,
     this.controller,
     this.initialIndex = 0,
     this.radius,
@@ -89,16 +85,13 @@ class MerryGoRoundCarousel extends StatefulWidget {
     this.autoRotateResumeDelay = const Duration(seconds: 2),
     this.enableDrag = true,
     this.dragSensitivity = 1.0,
-    @Deprecated('Use scrollBehavior instead. '
-        'enableScrollWheel: false is scrollBehavior: '
-        'MerryGoRoundScrollBehavior.never. '
-        'This was deprecated after v0.2.0.')
-    this.enableScrollWheel = true,
     this.scrollBehavior = MerryGoRoundScrollBehavior.always,
     this.scrollWheelSensitivity,
     this.enableKeyboard = true,
     this.snapToItem = true,
     this.friction = 0.08,
+    this.snapSpring,
+    this.axis = Axis.horizontal,
     this.rotateOnTap = true,
     this.tapAnimationDuration = const Duration(milliseconds: 500),
     this.onIndexChanged,
@@ -128,10 +121,6 @@ class MerryGoRoundCarousel extends StatefulWidget {
                 (scrollWheelSensitivity > 0 &&
                     scrollWheelSensitivity < double.infinity),
             'scrollWheelSensitivity must be positive and finite'),
-        assert(
-            enableScrollWheel ||
-                scrollBehavior == MerryGoRoundScrollBehavior.always,
-            'Set scrollBehavior only; enableScrollWheel is deprecated'),
         assert(friction > 0 && friction < 1);
 
   /// Number of items on the wheel.
@@ -139,6 +128,20 @@ class MerryGoRoundCarousel extends StatefulWidget {
 
   /// Builds each item. See [MerryGoRoundItemBuilder].
   final MerryGoRoundItemBuilder itemBuilder;
+
+  /// Whether [itemBuilder] uses its `depth` argument.
+  ///
+  /// The ring moves every item on every frame while it turns. When this is
+  /// true (the default), [itemBuilder] is called for every item on every
+  /// frame so items can follow their depth. Set it to false when items look
+  /// the same wherever they are on the ring: each item is then built once
+  /// and reused while the ring turns, and only rebuilt when this widget is
+  /// rebuilt or an inherited widget it uses (such as the theme) changes.
+  /// The `depth` passed is then the item's depth when it was built.
+  ///
+  /// Only the [MerryGoRoundCarousel.builder] constructor has this setting;
+  /// `children` are reused automatically.
+  final bool itemDependsOnDepth;
 
   /// Optional controller for programmatic rotation.
   final MerryGoRoundController? controller;
@@ -189,22 +192,12 @@ class MerryGoRoundCarousel extends StatefulWidget {
   /// How long automatic rotation waits after the user lets go.
   final Duration autoRotateResumeDelay;
 
-  /// Whether the user can spin the wheel with a horizontal swipe.
+  /// Whether the user can spin the wheel with a swipe along [axis].
   final bool enableDrag;
 
   /// Multiplier applied to drag distance, fling speed and scroll-wheel
   /// distance.
   final double dragSensitivity;
-
-  /// Whether a mouse wheel or trackpad scroll over the carousel rotates it.
-  ///
-  /// `false` is the same as [MerryGoRoundScrollBehavior.never]. Don't set
-  /// both this and [scrollBehavior].
-  @Deprecated('Use scrollBehavior instead. '
-      'enableScrollWheel: false is scrollBehavior: '
-      'MerryGoRoundScrollBehavior.never. '
-      'This was deprecated after v0.2.0.')
-  final bool enableScrollWheel;
 
   /// Which mouse-wheel and trackpad scrolls over the carousel rotate it
   /// (useful on web and desktop). The carousel snaps once scrolling stops.
@@ -223,8 +216,8 @@ class MerryGoRoundCarousel extends StatefulWidget {
   /// so this lets you tune scrolling without changing how dragging feels.
   final double? scrollWheelSensitivity;
 
-  /// Whether the left and right arrow keys rotate the carousel once it has
-  /// focus. The carousel takes focus when it is clicked or tapped.
+  /// Whether the arrow keys (left and right, or up and down for a vertical
+  /// [axis]) rotate the carousel once it has focus. The carousel takes focus when it is clicked or tapped.
   final bool enableKeyboard;
 
   /// Whether the wheel settles with an item exactly at the front.
@@ -232,6 +225,25 @@ class MerryGoRoundCarousel extends StatefulWidget {
 
   /// Fraction of fling speed kept after one second (smaller stops sooner).
   final double friction;
+
+  /// Spring used to settle onto an item after a drag or fling, when
+  /// [snapToItem] is true.
+  ///
+  /// When null, the wheel decelerates onto the item along a curve. With a
+  /// spring the wheel keeps the speed it was released with and settles
+  /// physically: an underdamped spring (for example
+  /// `SpringDescription.withDampingRatio(mass: 1, stiffness: 200, ratio: 0.6)`)
+  /// overshoots and bounces back, a critically damped one doesn't.
+  final SpringDescription? snapSpring;
+
+  /// The direction the ring turns in.
+  ///
+  /// [Axis.horizontal] (the default) is a carousel: items go round a
+  /// vertical pole, and the user swipes left and right. [Axis.vertical] is a
+  /// drum: items go round a horizontal axle, the user swipes up and down,
+  /// and the up and down arrow keys turn it. [tilt] then views the ring
+  /// from the side instead of from above.
+  final Axis axis;
 
   /// Whether tapping an item rotates it to the front.
   final bool rotateOnTap;

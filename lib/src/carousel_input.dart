@@ -10,13 +10,16 @@ extension _CarouselInput on _MerryGoRoundCarouselState {
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    _anim.value += details.delta.dx / _effectiveRadius * widget.dragSensitivity;
+    final delta =
+        widget.axis == Axis.horizontal ? details.delta.dx : details.delta.dy;
+    _anim.value += delta / _effectiveRadius * widget.dragSensitivity;
   }
 
   void _onDragEnd(DragEndDetails details) {
     _setDragging(false);
     widget.onDragEnd?.call();
-    final velocity = details.velocity.pixelsPerSecond.dx /
+    final pixels = details.velocity.pixelsPerSecond;
+    final velocity = (widget.axis == Axis.horizontal ? pixels.dx : pixels.dy) /
         _effectiveRadius *
         widget.dragSensitivity;
 
@@ -32,12 +35,42 @@ extension _CarouselInput on _MerryGoRoundCarouselState {
         ? _angle
         : FrictionSimulation(widget.friction, _angle, velocity).finalX;
     final target = _snapped(projected);
+    final spring = widget.snapSpring;
+    if (spring != null && !_reduceMotion) {
+      _settleWithSpring(spring, target, velocity);
+      return;
+    }
     final distance = (target - _angle).abs();
     final millis = velocity.abs() > 0.1
         ? (2 * distance / velocity.abs() * 1000).clamp(150.0, 1400.0)
         : 300.0;
     _animateTo(
         target, Duration(milliseconds: millis.round()), Curves.decelerate);
+  }
+
+  /// Settles on [target] with [spring], starting at [velocity] (radians per
+  /// second).
+  void _settleWithSpring(
+      SpringDescription spring, double target, double velocity) {
+    _stopMotion();
+    _pauseForInteraction();
+    _pendingTarget = target;
+    final settle = _anim.animateWith(SpringSimulation(
+      spring,
+      _angle,
+      target,
+      velocity,
+      tolerance: const Tolerance(distance: 1e-4, velocity: 1e-3),
+    ));
+    settle.then((_) {
+      // Land exactly on the item.
+      if (mounted) _anim.value = target;
+      _maybeSettled();
+    });
+    settle.whenCompleteOrCancel(() {
+      if (_pendingTarget == target) _pendingTarget = null;
+      _scheduleResume();
+    });
   }
 
   void _onDragCancel() {
@@ -52,13 +85,6 @@ extension _CarouselInput on _MerryGoRoundCarouselState {
     }
   }
 
-  /// The scroll behavior after applying the deprecated `enableScrollWheel`.
-  MerryGoRoundScrollBehavior get _scrollBehavior =>
-      // ignore: deprecated_member_use_from_same_package
-      widget.enableScrollWheel
-          ? widget.scrollBehavior
-          : MerryGoRoundScrollBehavior.never;
-
   /// How far [event] should turn the wheel, in scroll pixels, or 0 if the
   /// current [MerryGoRoundCarousel.scrollBehavior] leaves it to the page.
   double _scrollDistance(PointerScrollEvent event) {
@@ -71,7 +97,7 @@ extension _CarouselInput on _MerryGoRoundCarouselState {
       delta = Offset(delta.dy, 0);
     }
     final horizontal = delta.dx.abs() > delta.dy.abs();
-    switch (_scrollBehavior) {
+    switch (widget.scrollBehavior) {
       case MerryGoRoundScrollBehavior.always:
         break;
       case MerryGoRoundScrollBehavior.horizontalOnly:
@@ -120,11 +146,17 @@ extension _CarouselInput on _MerryGoRoundCarouselState {
       return KeyEventResult.ignored;
     }
     const duration = Duration(milliseconds: 400);
-    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+    final horizontal = widget.axis == Axis.horizontal;
+    final nextKey = horizontal
+        ? LogicalKeyboardKey.arrowRight
+        : LogicalKeyboardKey.arrowDown;
+    final previousKey =
+        horizontal ? LogicalKeyboardKey.arrowLeft : LogicalKeyboardKey.arrowUp;
+    if (event.logicalKey == nextKey) {
       _stepBy(1, duration, Curves.easeOutCubic);
       return KeyEventResult.handled;
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+    if (event.logicalKey == previousKey) {
       _stepBy(-1, duration, Curves.easeOutCubic);
       return KeyEventResult.handled;
     }

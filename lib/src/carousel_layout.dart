@@ -4,12 +4,18 @@ part of 'merry_go_round_carousel.dart';
 /// semantics widgets.
 extension _CarouselLayout on _MerryGoRoundCarouselState {
   /// Radius used when `radius` is null: big enough to space the items
-  /// `itemSpacing` item-widths apart, but no wider than the available space.
+  /// `itemSpacing` item-widths (item-heights for a vertical ring) apart, but
+  /// no bigger than the available space.
   double _autoRadius(BoxConstraints constraints, Size itemSize) {
     final n = math.max(widget.itemCount, 3);
-    final natural = itemSize.width * widget.itemSpacing * n / _twoPi;
-    if (!constraints.hasBoundedWidth) return natural;
-    final fit = math.max(0.0, (constraints.maxWidth - itemSize.width) / 2);
+    final horizontal = widget.axis == Axis.horizontal;
+    final along = horizontal ? itemSize.width : itemSize.height;
+    final natural = along * widget.itemSpacing * n / _twoPi;
+    final bounded =
+        horizontal ? constraints.hasBoundedWidth : constraints.hasBoundedHeight;
+    if (!bounded) return natural;
+    final space = horizontal ? constraints.maxWidth : constraints.maxHeight;
+    final fit = math.max(0.0, (space - along) / 2);
     return math.min(natural, fit);
   }
 
@@ -28,10 +34,16 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
     final radius = widget.radius ?? _autoRadius(constraints, itemSize);
     _effectiveRadius = math.max(radius, 1.0);
 
-    final size = constraints.constrain(Size(
-      radius * 2 + itemSize.width,
-      itemSize.height + radius * 2 * widget.tilt,
-    ));
+    final horizontal = widget.axis == Axis.horizontal;
+    final size = constraints.constrain(horizontal
+        ? Size(
+            radius * 2 + itemSize.width,
+            itemSize.height + radius * 2 * widget.tilt,
+          )
+        : Size(
+            itemSize.width + radius * 2 * widget.tilt,
+            radius * 2 + itemSize.height,
+          ));
     final cx = size.width / 2;
     final cy = size.height / 2;
 
@@ -44,7 +56,11 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
       final scale = widget.backScale + (1 - widget.backScale) * depth;
       final opacity = widget.backOpacity + (1 - widget.backOpacity) * depth;
 
-      Widget child = widget.itemBuilder(context, i, depth);
+      Widget child = widget.itemDependsOnDepth
+          ? widget.itemBuilder(context, i, depth)
+          // Built with the state's context, so a change in an inherited
+          // widget the item uses clears the cache (didChangeDependencies).
+          : _itemCache[i] ??= widget.itemBuilder(this.context, i, depth);
       if (widget.addRepaintBoundaries) {
         child = RepaintBoundary(child: child);
       }
@@ -65,11 +81,16 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
         // Turn the item to follow the ring, but keep it facing the viewer
         // (no mirrored back faces).
         final faceAngle = math.atan2(s, c.abs());
+        final transform = Matrix4.identity()
+          ..setEntry(3, 2, widget.perspective);
+        if (horizontal) {
+          transform.rotateY(-faceAngle);
+        } else {
+          transform.rotateX(faceAngle);
+        }
         child = Transform(
           alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, widget.perspective)
-            ..rotateY(-faceAngle),
+          transform: transform,
           child: child,
         );
       }
@@ -80,8 +101,10 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
         c,
         Positioned(
           key: ValueKey<int>(i),
-          left: cx + s * radius - itemSize.width / 2,
-          top: cy + c * radius * widget.tilt - itemSize.height / 2,
+          left: (horizontal ? cx + s * radius : cx + c * radius * widget.tilt) -
+              itemSize.width / 2,
+          top: (horizontal ? cy + c * radius * widget.tilt : cy + s * radius) -
+              itemSize.height / 2,
           width: itemSize.width,
           height: itemSize.height,
           child: Transform.scale(
@@ -132,14 +155,23 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
       wheel = MouseRegion(
         cursor:
             _dragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: _onDragStart,
-          onHorizontalDragUpdate: _onDragUpdate,
-          onHorizontalDragEnd: _onDragEnd,
-          onHorizontalDragCancel: _onDragCancel,
-          child: wheel,
-        ),
+        child: horizontal
+            ? GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: _onDragStart,
+                onHorizontalDragUpdate: _onDragUpdate,
+                onHorizontalDragEnd: _onDragEnd,
+                onHorizontalDragCancel: _onDragCancel,
+                child: wheel,
+              )
+            : GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onVerticalDragStart: _onDragStart,
+                onVerticalDragUpdate: _onDragUpdate,
+                onVerticalDragEnd: _onDragEnd,
+                onVerticalDragCancel: _onDragCancel,
+                child: wheel,
+              ),
       );
     }
 

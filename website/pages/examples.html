@@ -83,6 +83,21 @@ MerryGoRoundCarousel.builder(
 IconButton(onPressed: controller.previous, icon: const Icon(Icons.chevron_left));
 IconButton(onPressed: controller.next, icon: const Icon(Icons.chevron_right));</code></pre>
 
+  <p>For a list-like choice, such as a playlist mood or a time slot, turn the ring on its side: a vertical drum that
+  settles on an item with a small bounce. The rows don't change with depth, so they are built once.</p>
+  <figure><img src="{{ROOT}}assets/media/demo_picker.gif" alt="Vertical ring used as a playlist picker" width="270" height="450" loading="lazy"><figcaption>The example app's playlist picker</figcaption></figure>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  axis: Axis.vertical,
+  itemCount: moods.length,
+  itemSize: const Size(260, 64),
+  tilt: 0,
+  backOpacity: 1,
+  snapSpring: SpringDescription.withDampingRatio(mass: 1, stiffness: 220, ratio: 0.55),
+  itemDependsOnDepth: false,
+  onSelectedItemChanged: (i) =&gt; setState(() =&gt; selected = i),
+  itemBuilder: (context, i, depth) =&gt; MoodRow(mood: moods[i]),
+);</code></pre>
+
   <h2 id="server">Options loaded from a server</h2>
   <p>The demo's <em>From server</em> page loads destinations from a mock REST API, with loading, error and retry
   states. It keeps the same destination at the front after a refresh, and uses <code>horizontalOnly</code> so the

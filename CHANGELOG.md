@@ -1,3 +1,31 @@
+## 0.6.0
+
+**New**
+- `axis: Axis.vertical`: a ring that turns round a horizontal axle, like a drum or a picker. Swipe up and down, or use the up and down arrow keys. Available on `MerryGoRoundCarousel`, `MerryGoRoundCardCarousel` and `MerryGoRoundImageCarousel`.
+- `snapSpring`: settle on an item with a spring that keeps the speed the wheel was released with. An underdamped spring overshoots and bounces back.
+- `itemDependsOnDepth: false` on `MerryGoRoundCarousel.builder` (and `cardDependsOnDepth: false` on the card carousel): items that look the same at any depth are built once and reused while the ring turns, instead of being rebuilt on every frame. They are rebuilt when the carousel is, or when an inherited widget they use (such as the theme) changes.
+- `focusDecoration` on `MerryGoRoundCardCarousel` and `MerryGoRoundImageCarousel`.
+- `MerryGoRoundImageCarousel.resizeCardImages` (on by default): the ring decodes images at card size, and only those small versions are loaded ahead of time. The viewer loads the full image when it opens, and the images on either side of it, and shows the card's version until it has loaded. This uses far less memory with large photos.
+
+**Fixes**
+- The keyboard focus outline on the card and image carousels now has the front card's corners. It used fixed 8 px corners, which cut across the corners of cards with larger radii and let the card's background show through.
+
+**Performance**
+- The image carousel builds its cards once instead of on every frame.
+- Rounded card corners are clipped without updating the accessibility tree, which saves work on every frame while cards blend into `frontStyle`.
+
+**Breaking**
+- Removed `enableScrollWheel`, deprecated since 0.2.0. Use `scrollBehavior: MerryGoRoundScrollBehavior.never` instead of `enableScrollWheel: false`.
+
+**Requirements**
+- Depends on [expandable_animation](https://pub.dev/packages/expandable_animation) `^0.6.1` (was `^0.4.1`), which brings its fixes for interrupted and dragged transitions and a zoom animation leak.
+
+**Tests and tools**
+- Golden tests for the ring, a vertical ring, card styles and an expanded card (tagged `golden`, generated on macOS).
+- Gesture tests for vertical rings, spring snapping, and a ring inside a vertically scrolling page.
+- The frame-timing benchmark reports missed frames against the display's refresh rate (90 Hz and 120 Hz screens), and measures cached items.
+- New "Vertical picker" example: a playlist picker on a vertical drum.
+
 ## 0.5.0
 
 **New**

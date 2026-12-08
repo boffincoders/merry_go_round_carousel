@@ -1,5 +1,6 @@
 import 'package:expandable_animation/expandable_animation.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -83,6 +84,7 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
     required this.items,
     required this.cardBuilder,
     required this.detailBuilder,
+    this.cardDependsOnDepth = true,
     this.style = defaultStyle,
     this.frontStyle,
     this.expandedColor,
@@ -104,6 +106,9 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
     this.radius,
     this.itemSpacing = 1.6,
     this.tilt = 0.25,
+    this.axis = Axis.horizontal,
+    this.snapSpring,
+    this.focusDecoration,
     this.autoRotate = false,
     this.autoRotateSpeed = 0.35,
     this.center,
@@ -132,6 +137,15 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
   /// Builds the content of each card. The carousel draws the card itself
   /// (background, border, corners, shadow) from [style] and [frontStyle].
   final MerryGoRoundCardBuilder<T> cardBuilder;
+
+  /// Whether [cardBuilder] uses its `depth` argument.
+  ///
+  /// When true (the default), [cardBuilder] is called for every card on
+  /// every frame while the ring turns. Set it to false when the card content
+  /// looks the same wherever the card is: each card's content is then built
+  /// once and reused, which saves work on every frame. The card itself
+  /// ([style] blending into [frontStyle]) still follows the depth.
+  final bool cardDependsOnDepth;
 
   /// Builds the expanded view of an item.
   final MerryGoRoundDetailBuilder<T> detailBuilder;
@@ -172,7 +186,8 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
   final bool expandOnTap;
 
   /// Whether flinging the front card upwards expands it. Defaults to `true`.
-  /// Turn it off inside a vertically scrolling page, where an upward drag
+  /// Ignored for a vertical [axis], where swiping up turns the ring. Turn it
+  /// off inside a vertically scrolling page, where an upward drag
   /// over the card should scroll the page.
   final bool expandOnSwipeUp;
 
@@ -217,6 +232,21 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
 
   /// How much the ring is seen from above. See [MerryGoRoundCarousel.tilt].
   final double tilt;
+
+  /// Drawn over the front card while the carousel shows its keyboard focus
+  /// highlight (after tabbing to it, or pressing a key while it has focus).
+  ///
+  /// When null, a 3 px border in the ambient
+  /// [DefaultSelectionStyle.cursorColor] (the theme's primary colour in a
+  /// `MaterialApp`), with the same corners as the front card.
+  final Decoration? focusDecoration;
+
+  /// The direction the ring turns in. See [MerryGoRoundCarousel.axis].
+  final Axis axis;
+
+  /// Spring used to settle on an item after a swipe. See
+  /// [MerryGoRoundCarousel.snapSpring].
+  final SpringDescription? snapSpring;
 
   /// Whether the ring turns on its own. It stops while a card is expanded.
   final bool autoRotate;
@@ -265,6 +295,9 @@ class MerryGoRoundCardCarouselState<T>
   final Map<int, ExpandableAnimationController> _expanders = {};
   final Map<int, ValueNotifier<bool>> _snapshotting = {};
   final Map<int, GlobalKey> _thumbnailKeys = {};
+
+  /// Card contents built once, when `cardDependsOnDepth` is false.
+  final Map<int, Widget> _cardCache = {};
   int _front = 0;
 
   /// Items that are expanded or on their way in or out.
@@ -287,8 +320,15 @@ class MerryGoRoundCardCarouselState<T>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _cardCache.clear();
+  }
+
+  @override
   void didUpdateWidget(MerryGoRoundCardCarousel<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _cardCache.clear();
     if (oldWidget.controller != widget.controller) {
       if (widget.controller == null) {
         _ownedController =
@@ -380,6 +420,17 @@ class MerryGoRoundCardCarouselState<T>
     }
   }
 
+  /// The keyboard focus outline: the same corners as the front card, so it
+  /// follows the card's outline instead of cutting across its corners.
+  Decoration _focusDecoration(BuildContext context) {
+    final color = DefaultSelectionStyle.of(context).cursorColor ??
+        const Color(0xFF1E88E5);
+    return BoxDecoration(
+      border: Border.all(color: color, width: 3),
+      borderRadius: (widget.frontStyle ?? widget.style).borderRadius,
+    );
+  }
+
   MerryGoRoundCardStyle _styleAt(double depth) {
     final front = widget.frontStyle;
     if (front == null || depth <= _kFrontStyleStart) return widget.style;
@@ -399,9 +450,15 @@ class MerryGoRoundCardCarouselState<T>
     final frontStyle = widget.frontStyle ?? widget.style;
     Widget card = MerryGoRoundCard(
       style: style,
-      child: widget.cardBuilder(context, item, index, depth),
+      child: widget.cardDependsOnDepth
+          ? widget.cardBuilder(context, item, index, depth)
+          // Built with this state's context, so a change in an inherited
+          // widget the card uses clears the cache.
+          : _cardCache[index] ??=
+              widget.cardBuilder(this.context, item, index, depth),
     );
-    if (widget.expandOnSwipeUp) {
+    // On a vertical ring an upward swipe turns the ring instead.
+    if (widget.expandOnSwipeUp && widget.axis == Axis.horizontal) {
       card = GestureDetector(
         onVerticalDragEnd: (details) {
           if (details.velocity.pixelsPerSecond.dy < -_kSwipeUpVelocity &&
@@ -431,7 +488,7 @@ class MerryGoRoundCardCarouselState<T>
         index,
         widget.detailBuilder(context, widget.items[index], index),
       ),
-      child: _snapshot(index, card),
+      child: _SemanticsFollowVisibility(child: _snapshot(index, card)),
     );
   }
 
@@ -491,6 +548,9 @@ class MerryGoRoundCardCarouselState<T>
       radius: widget.radius,
       itemSpacing: widget.itemSpacing,
       tilt: widget.tilt,
+      axis: widget.axis,
+      snapSpring: widget.snapSpring,
+      focusDecoration: widget.focusDecoration ?? _focusDecoration(context),
       autoRotate: widget.autoRotate && _open.isEmpty,
       // Positive speeds turn towards the next item (like `next()`), so the
       // front index and the thumbnail selection move forwards through the
@@ -574,5 +634,57 @@ class _SnapshotWhileState extends State<_SnapshotWhile> {
       mode: SnapshotMode.permissive,
       child: widget.child,
     );
+  }
+}
+
+/// Refreshes the semantics of [child] when the nearest [Visibility] shows or
+/// hides it.
+///
+/// [ExpandableAnimation] hides its source with a [Visibility] while the
+/// detail view is open. Showing it again only repaints, so the returning
+/// subtree's semantics stay stale; when the ring is turning at the same time
+/// (auto-rotation), the next semantics update reaches that stale subtree and
+/// trips a debug assertion. Marking the child and its closest ancestors
+/// here, in the same frame, brings them back into the semantics tree.
+class _SemanticsFollowVisibility extends StatelessWidget {
+  const _SemanticsFollowVisibility({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      _SemanticsRefresh(token: Visibility.of(context), child: child);
+}
+
+class _SemanticsRefresh extends SingleChildRenderObjectWidget {
+  const _SemanticsRefresh({required this.token, super.child});
+
+  final Object token;
+
+  @override
+  _RenderSemanticsRefresh createRenderObject(BuildContext context) =>
+      _RenderSemanticsRefresh(token);
+
+  @override
+  void updateRenderObject(
+          BuildContext context, _RenderSemanticsRefresh renderObject) =>
+      renderObject.token = token;
+}
+
+class _RenderSemanticsRefresh extends RenderProxyBox {
+  _RenderSemanticsRefresh(this._token);
+
+  Object _token;
+  set token(Object value) {
+    if (value == _token) return;
+    _token = value;
+    // Mark the render objects between here and the Visibility too: the
+    // update below stops climbing at the first one that is already stale,
+    // which would leave the stale ones out of the next semantics update.
+    RenderObject? node = this;
+    for (var i = 0; i < 6 && node != null; i++) {
+      node.markNeedsSemanticsUpdate();
+      node = node.parent;
+    }
   }
 }

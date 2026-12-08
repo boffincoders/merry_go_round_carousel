@@ -58,6 +58,7 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
     required this.images,
     this.semanticLabels,
     this.fit = BoxFit.cover,
+    this.resizeCardImages = true,
     this.style = defaultStyle,
     this.frontStyle,
     this.loadingBuilder,
@@ -73,6 +74,9 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
     this.itemSize = const Size(140, 190),
     this.radius,
     this.tilt = 0.25,
+    this.axis = Axis.horizontal,
+    this.snapSpring,
+    this.focusDecoration,
     this.autoRotate = false,
     this.autoRotateSpeed = 0.35,
     this.center,
@@ -105,6 +109,18 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
   /// How each image fills its card. The viewer always shows the whole image.
   /// Defaults to [BoxFit.cover].
   final BoxFit fit;
+
+  /// Whether the ring decodes its images at card size instead of full size.
+  ///
+  /// When true (the default), each card's image is decoded to fit a square
+  /// twice the card's longest side, in physical pixels, which covers the
+  /// card at any usual aspect ratio. A 12-megapixel photo then takes about
+  /// 4 MB of memory on the ring instead of about 48 MB. Only these small
+  /// versions are loaded ahead of time; the viewer loads an image at full
+  /// size when it opens (and the images on either side of it), showing the
+  /// small version until then. Set it to false to show the original images
+  /// on the ring too.
+  final bool resizeCardImages;
 
   /// The look of the cards. Defaults to [defaultStyle].
   final MerryGoRoundCardStyle style;
@@ -156,6 +172,21 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
 
   /// How much the ring is seen from above.
   final double tilt;
+
+  /// Drawn over the front card while the carousel shows its keyboard focus
+  /// highlight (after tabbing to it, or pressing a key while it has focus).
+  ///
+  /// When null, a 3 px border in the ambient
+  /// [DefaultSelectionStyle.cursorColor] (the theme's primary colour in a
+  /// `MaterialApp`), with the same corners as the front card.
+  final Decoration? focusDecoration;
+
+  /// The direction the ring turns in. See [MerryGoRoundCarousel.axis].
+  final Axis axis;
+
+  /// Spring used to settle on an item after a swipe. See
+  /// [MerryGoRoundCarousel.snapSpring].
+  final SpringDescription? snapSpring;
 
   /// Whether the ring turns on its own. It stops while the viewer is open.
   final bool autoRotate;
@@ -219,18 +250,51 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _precache();
-  }
+  /// The images the ring shows: resized versions of [widget.images], for
+  /// [_cardSize].
+  List<ImageProvider> _cardImages = const [];
+  int? _cardSize;
 
-  void _precache() {
-    if (identical(_precached, widget.images)) return;
-    _precached = widget.images;
-    for (final image in widget.images) {
+  /// The images the ring shows, decoded at card size when
+  /// `resizeCardImages` is on.
+  List<ImageProvider> _resolveCardImages() {
+    final images = widget.images;
+    int? size;
+    if (widget.resizeCardImages) {
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+      final side = math.max(widget.itemSize.width, widget.itemSize.height);
+      size = (side * dpr * 2).ceil();
+    }
+    if (identical(_precached, images) && size == _cardSize) {
+      return _cardImages;
+    }
+    _precached = images;
+    _cardSize = size;
+    _cardImages = [
+      for (final image in images)
+        size == null
+            ? image
+            : ResizeImage(
+                image,
+                width: size,
+                height: size,
+                policy: ResizeImagePolicy.fit,
+              ),
+    ];
+    for (final image in _cardImages) {
       // Failures show up in the card's errorBuilder; don't report them twice.
       precacheImage(image, context, onError: (_, __) {});
+    }
+    return _cardImages;
+  }
+
+  /// Loads the full-size images around [index] for the viewer.
+  void _precacheViewer(int index) {
+    if (!widget.resizeCardImages) return;
+    final n = widget.images.length;
+    for (final i in {index - 1, index + 1}) {
+      if (i < 0 || i >= n) continue;
+      precacheImage(widget.images[i], context, onError: (_, __) {});
     }
   }
 
@@ -244,7 +308,7 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
 
   Widget _buildImage(BuildContext context, int index, BoxFit fit) {
     return Image(
-      image: widget.images[index],
+      image: _cardImages[index],
       fit: fit,
       semanticLabel: _label(index),
       gaplessPlayback: true,
@@ -259,9 +323,29 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
     );
   }
 
+  /// The full-size image for the viewer, showing the card's image until it
+  /// has loaded.
+  Widget _buildViewerImage(BuildContext context, int index) {
+    if (!widget.resizeCardImages) {
+      return _buildImage(context, index, BoxFit.contain);
+    }
+    return Image(
+      image: widget.images[index],
+      fit: BoxFit.contain,
+      semanticLabel: _label(index),
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, synchronous) {
+        if (frame != null || synchronous) return child;
+        return _buildImage(context, index, BoxFit.contain);
+      },
+      errorBuilder: (context, error, _) =>
+          _buildImage(context, index, BoxFit.contain),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    _precache();
+    _resolveCardImages();
     return MerryGoRoundCardCarousel<ImageProvider>(
       items: widget.images,
       controller: _controller,
@@ -273,6 +357,9 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
       itemSize: widget.itemSize,
       radius: widget.radius,
       tilt: widget.tilt,
+      axis: widget.axis,
+      snapSpring: widget.snapSpring,
+      focusDecoration: widget.focusDecoration,
       autoRotate: widget.autoRotate,
       autoRotateSpeed: widget.autoRotateSpeed,
       center: widget.center,
@@ -294,6 +381,7 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
                 child: _buildImage(context, index, BoxFit.cover),
               )
           : null,
+      cardDependsOnDepth: false,
       cardBuilder: (context, image, index, depth) =>
           _buildImage(context, index, widget.fit),
       detailBuilder: (context, image, index) => _ImageViewer(
@@ -302,8 +390,12 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
         background: widget.viewerBackgroundColor,
         maxScale: widget.maxScale,
         enableRotation: widget.enableRotation,
-        onPageChanged: (page) => _viewed = page,
-        imageBuilder: (context, i) => _buildImage(context, i, BoxFit.contain),
+        onPageChanged: (page) {
+          _viewed = page;
+          _precacheViewer(page);
+        },
+        onOpen: _precacheViewer,
+        imageBuilder: _buildViewerImage,
       ),
     );
   }
@@ -346,6 +438,7 @@ class _ImageViewer extends StatefulWidget {
     required this.maxScale,
     required this.enableRotation,
     required this.onPageChanged,
+    required this.onOpen,
     required this.imageBuilder,
   });
 
@@ -355,6 +448,7 @@ class _ImageViewer extends StatefulWidget {
   final double maxScale;
   final bool enableRotation;
   final ValueChanged<int> onPageChanged;
+  final ValueChanged<int> onOpen;
   final Widget Function(BuildContext context, int index) imageBuilder;
 
   @override
@@ -366,6 +460,12 @@ class _ImageViewerState extends State<_ImageViewer> {
       PageController(initialPage: widget.initialIndex);
   late int _page = widget.initialIndex;
   bool _zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onOpen(widget.initialIndex);
+  }
 
   /// Fingers on the viewer. With two or more it is a pinch or a twist, so
   /// the pages must not scroll (they would win the gesture otherwise).

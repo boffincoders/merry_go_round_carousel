@@ -45,25 +45,32 @@ String _table(Map<String, Map<String, dynamic>> runs) {
     ..writeln('Date: ${DateTime.now().toIso8601String()}  ')
     ..writeln('Fill in: device, OS, Flutter version, build mode.')
     ..writeln()
-    ..writeln('Times in ms. "Missed" = frames over the 16.7 ms (60 Hz) budget.')
+    ..writeln('Times in ms. "Missed" = frames over the 16.7 ms (60 Hz) budget; '
+        '"Missed @Hz" = frames over the display\'s own budget (11.1 ms at '
+        '90 Hz, 8.3 ms at 120 Hz).')
     ..writeln()
-    ..writeln('| Run | Frames | Build avg | Build p90 | Build p99 | '
-        'Build missed | Raster avg | Raster p90 | Raster p99 | '
-        'Raster missed |')
-    ..writeln('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+    ..writeln('| Run | Hz | Frames | Build avg | Build p90 | Build p99 | '
+        'Build missed | Build missed @Hz | Raster avg | Raster p90 | '
+        'Raster p99 | Raster missed | Raster missed @Hz |')
+    ..writeln(
+        '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   final keys = runs.keys.toList()..sort(_byScenarioCardCount);
   for (final key in keys) {
     final s = runs[key]!;
+    final hz = s['refresh_rate_hz'];
     out.writeln('| $key '
+        '| ${hz is num ? hz.round() : '–'} '
         '| ${n(s, 'frame_count')} '
         '| ${ms(s, 'average_frame_build_time_millis')} '
         '| ${ms(s, '90th_percentile_frame_build_time_millis')} '
         '| ${ms(s, '99th_percentile_frame_build_time_millis')} '
         '| ${n(s, 'missed_frame_build_budget_count')} '
+        '| ${n(s, 'missed_build_at_refresh_rate')} '
         '| ${ms(s, 'average_frame_rasterizer_time_millis')} '
         '| ${ms(s, '90th_percentile_frame_rasterizer_time_millis')} '
         '| ${ms(s, '99th_percentile_frame_rasterizer_time_millis')} '
-        '| ${n(s, 'missed_frame_rasterizer_budget_count')} |');
+        '| ${n(s, 'missed_frame_rasterizer_budget_count')} '
+        '| ${n(s, 'missed_raster_at_refresh_rate')} |');
   }
   return out.toString();
 }

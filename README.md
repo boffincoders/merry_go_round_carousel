@@ -23,7 +23,7 @@ Documentation, examples and the roadmap are on the **[website](https://boffincod
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.5.0
+  merry_go_round_carousel: ^0.6.0
 ```
 
 ```dart
@@ -40,6 +40,7 @@ everything else you can tune.
 
 ## Features
 
+- **New in 0.6.0: vertical rings** (`axis: Axis.vertical`) for drums and pickers, **spring snapping** (`snapSpring`), **cached items** (`itemDependsOnDepth: false`) that skip rebuilding while the ring turns, and **card-size image decoding** in the image carousel
 - **New in 0.5.0: `MerryGoRoundCardCarousel`**: styled cards (background, border colour and width, corners, shadow, a separate front-card style) whose front card expands into a full-screen detail page, with shared elements, springs, drag-to-dismiss and a thumbnail bar
 - **New in 0.5.0: `MerryGoRoundImageCarousel`**: a ring of images with a built-in viewer: pinch to zoom, pan, rotate, double-tap zoom and swipe between images
 - **New in 0.5.0: snapshot transitions** (`snapshotTransitions`) keep expansions smooth with heavy cards
@@ -97,7 +98,7 @@ screen readers, the keyboard and the mouse wheel.
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.5.0
+  merry_go_round_carousel: ^0.6.0
 ```
 
 or straight from GitHub:
@@ -217,8 +218,41 @@ MerryGoRoundImageCarousel(
 )
 ```
 
-Images are loaded ahead of time. `fit`, `style`, `frontStyle`, `errorBuilder`,
-`viewerBackgroundColor`, `maxScale` and `enableRotation` customise it.
+The ring decodes each image at card size (`resizeCardImages`), so a ring of
+12-megapixel photos takes a few megabytes rather than about 48 MB per photo.
+These small versions are loaded ahead of time; the viewer loads the full image
+when it opens (and the ones on either side), showing the small version until
+then. `fit`, `style`, `frontStyle`, `errorBuilder`, `viewerBackgroundColor`,
+`maxScale` and `enableRotation` customise it.
+
+## Vertical rings
+
+<img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_picker.gif" alt="Vertical ring: a playlist picker drum that settles on a mood with a small bounce" width="240" align="right">
+
+Set `axis: Axis.vertical` to turn the ring round a horizontal axle: a drum
+for pickers and lists. Swipe up and down, or use the up and down arrow keys.
+`snapSpring` lets it settle on an item with a bounce, and
+`itemDependsOnDepth: false` builds the rows once instead of on every frame.
+
+```dart
+MerryGoRoundCarousel.builder(
+  axis: Axis.vertical,
+  itemCount: moods.length,
+  itemSize: const Size(260, 64),
+  tilt: 0,
+  backOpacity: 1,
+  snapSpring: SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 220,
+    ratio: 0.55,
+  ),
+  itemDependsOnDepth: false,
+  onSelectedItemChanged: (i) => setState(() => selected = i),
+  itemBuilder: (context, i, depth) => MoodRow(mood: moods[i]),
+)
+```
+
+<br clear="right">
 
 ## Parameters
 
@@ -238,9 +272,10 @@ Images are loaded ahead of time. `fit`, `style`, `frontStyle`, `errorBuilder`,
 | `dragSensitivity` | `1.0` | Multiplier for drag, fling and (unless `scrollWheelSensitivity` is set) scroll wheel |
 | `scrollBehavior` | `always` | Which mouse-wheel / trackpad scrolls rotate the carousel: `always`, `horizontalOnly`, `whenFocused` or `never`. See [Inside a scrolling page](#inside-a-scrolling-page) |
 | `scrollWheelSensitivity` | `dragSensitivity` | Multiplier for scroll-wheel distance only |
-| `enableScrollWheel` | `true` | **Deprecated**: use `scrollBehavior: MerryGoRoundScrollBehavior.never` instead of `false` |
-| `enableKeyboard` | `true` | Left and right arrow keys rotate it once it has focus |
+| `axis` | `horizontal` | `Axis.vertical` turns the ring round a horizontal axle (a drum): swipe up and down, up and down arrow keys |
+| `enableKeyboard` | `true` | Arrow keys rotate it once it has focus (left/right, or up/down for a vertical ring) |
 | `snapToItem` | `true` | Settle with an item at the front |
+| `snapSpring` | – | `SpringDescription` to settle on an item with, keeping the release speed (an underdamped spring bounces) |
 | `friction` | `0.08` | Fraction of fling speed kept after 1 s |
 | `rotateOnTap` | `true` | Tap an item to bring it forward |
 | `onIndexChanged` | – | Front item changed (also fires for items that only pass the front during a spin) |
@@ -249,6 +284,7 @@ Images are loaded ahead of time. `fit`, `style`, `frontStyle`, `errorBuilder`,
 | `onDragStart` / `onDragEnd` | – | The user started / stopped dragging |
 | `center` | – | Widget in the middle of the ring |
 | `addRepaintBoundaries` | `true` | Wrap each item in a `RepaintBoundary` so moving it doesn't repaint its contents |
+| `itemDependsOnDepth` | `true` | `.builder` only. Set to `false` when items look the same at any depth: each is built once and reused while the ring turns |
 | `semanticLabel` | – | What screen readers call the carousel, e.g. "Destinations" |
 | `semanticValueBuilder` | `"3 of 8"` | Position text read by screen readers (override to translate) |
 | `showFocusHighlight` | `true` | Outline the front item while the carousel has keyboard focus |
@@ -297,9 +333,14 @@ taps or swipes).
 
 ## Performance
 
-The wheel moves every item on every frame of a spin, so the item builder runs
-for every item on every frame. To keep that cheap:
+The wheel moves every item on every frame of a spin. By default the item
+builder runs for every item on every frame, so items can follow their `depth`.
+To keep that cheap:
 
+- If your items don't use `depth`, pass `itemDependsOnDepth: false` to
+  `MerryGoRoundCarousel.builder` (or `cardDependsOnDepth: false` to the card
+  carousel): each item is built once and only moved while the ring turns. The
+  image carousel does this for you.
 - Keep the cards' own build methods light, and make anything that doesn't depend
   on `depth` a `const` widget or build it once outside the builder. With the
   default constructor (a `children` list) the same widget instances are reused,
@@ -307,6 +348,8 @@ for every item on every frame. To keep that cheap:
 - Each item is wrapped in a `RepaintBoundary` (`addRepaintBoundaries`), so
   moving it doesn't repaint its contents.
 - Do expensive work in `onSelectedItemChanged`, not `onIndexChanged`.
+- In the image carousel, keep `resizeCardImages` on so images are decoded at
+  card size.
 - Profile with real cards in Flutter DevTools. On an iPhone 12 even 20 cards
   stay well within budget; on a mid-range Android phone (Snapdragon 765G), 5–8
   cards stay within a 60 Hz frame budget and from about 12 cards painting starts
@@ -315,7 +358,9 @@ for every item on every frame. To keep that cheap:
 
 The example app includes a frame-timing benchmark
 (`example/integration_test/carousel_perf_test.dart`); see the example's README
-for how to run it on your own devices.
+for how to run it on your own devices. It reports missed frames against both a
+60 Hz budget and the display's own refresh rate (11.1 ms at 90 Hz, 8.3 ms at
+120 Hz).
 
 ## Phones, tablets and web
 

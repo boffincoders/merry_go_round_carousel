@@ -1,6 +1,6 @@
 ---
 title: Merry-Go-Round Carousel Roadmap — What's Next for the Flutter Carousel
-description: What shipped in 0.5.0 (card carousel, image viewer, snapshot transitions) and what's planned next for the Flutter 3D carousel.
+description: What shipped in 0.6.0 (vertical rings, spring snapping, faster rebuilds, lighter images) and what's planned next for the Flutter 3D carousel.
 path: roadmap/
 heading: Roadmap
 section: roadmap
@@ -10,7 +10,21 @@ schema: article
   <p>What has shipped and what's planned next. Plans can change; ideas and feedback are welcome in the
   <a href="https://github.com/boffincoders/merry_go_round_carousel/issues" rel="noopener">issue tracker</a>.</p>
 
-  <h2 id="shipped">Shipped in 0.5.0</h2>
+  <h2 id="shipped">Shipped in 0.6.0</h2>
+  <ul>
+    <li><strong>Vertical rings</strong> (<code>axis: Axis.vertical</code>): drums and pickers that turn round a
+      horizontal axle, with vertical swipes and the up and down arrow keys.</li>
+    <li><strong>Custom snapping physics</strong> (<code>snapSpring</code>): settle with a spring that keeps the release
+      speed, bouncy or smooth.</li>
+    <li><strong>Fewer rebuilds per frame</strong> (<code>itemDependsOnDepth: false</code>): items that don't change
+      with depth are built once and only moved while the ring turns. The image carousel does this automatically.</li>
+    <li><strong>Lighter images</strong>: the image carousel decodes its cards at card size and loads full-size images
+      only for the viewer.</li>
+    <li><strong>Up to date with expandable_animation 0.6</strong>, golden tests, more gesture tests, and a benchmark
+      that counts missed frames on 90 Hz and 120 Hz displays.</li>
+  </ul>
+
+  <h2 id="shipped-0-5">Shipped in 0.5.0</h2>
   <ul>
     <li><strong>Built-in card carousel</strong> (<a href="{{ROOT}}documentation/#cards"><code>MerryGoRoundCardCarousel</code></a>):
       styled cards with background, border colour and width, corners and shadow, a separate front-card style, and a
@@ -32,6 +46,9 @@ schema: article
 
   <h2 id="next">Planned next</h2>
   <ul>
+    <li><strong>Partial-ring layouts</strong>: an arc or semicircle whose ends stop instead of wrapping round.</li>
+    <li><strong>More devices</strong>: frame timings on a low-end Android phone and on 90 Hz and 120 Hz displays, and
+      profiling in Chrome on the web.</li>
     <li><strong>Open by dragging</strong>: the card follows your finger while it opens, not only while it closes.</li>
     <li><strong>Android predictive back</strong>: preview the collapse while the back swipe is in progress. Today the
       back gesture closes the page once it completes.</li>
@@ -45,6 +62,7 @@ schema: article
 
   <h2 id="released">Earlier releases</h2>
   <ul>
+    <li><strong>0.5.0</strong>: card carousel, image viewer and snapshot transitions (above).</li>
     <li><strong>0.4.x</strong>: next, previous and taps right after a mouse-wheel scroll are no longer undone; live web
       demo.</li>
     <li><strong>0.3.0</strong>: <code>scrollBehavior</code> for scrolling pages, <code>scrollWheelSensitivity</code>

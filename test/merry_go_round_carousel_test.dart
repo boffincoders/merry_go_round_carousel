@@ -675,19 +675,6 @@ void main() {
       expect(scroll.offset, 100);
     });
 
-    testWidgets('deprecated enableScrollWheel: false still turns it off',
-        (tester) async {
-      final controller = MerryGoRoundController();
-      await tester.pumpWidget(_app(MerryGoRoundCarousel(
-        controller: controller,
-        // ignore: deprecated_member_use_from_same_package
-        enableScrollWheel: false,
-        children: _items(6),
-      )));
-      await scrollOverCarousel(tester, const Offset(0, 300));
-      expect(controller.currentIndex, 0);
-    });
-
     testWidgets('scrollWheelSensitivity scales wheel turns only',
         (tester) async {
       final slow = MerryGoRoundController();
@@ -733,6 +720,200 @@ void main() {
     expect(calls, n * 10);
   });
 
+  testWidgets('itemDependsOnDepth: false builds each item once',
+      (tester) async {
+    const n = 8;
+    var calls = 0;
+    await tester.pumpWidget(_app(MerryGoRoundCarousel.builder(
+      itemCount: n,
+      autoRotate: true,
+      itemDependsOnDepth: false,
+      itemBuilder: (context, index, depth) {
+        calls++;
+        return Text('$index');
+      },
+    )));
+    expect(calls, n);
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(calls, n, reason: 'turning the ring reuses the items');
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('cached items are rebuilt when an inherited widget changes',
+      (tester) async {
+    Widget ring(Color color) => MaterialApp(
+          theme: ThemeData(colorScheme: ColorScheme.light(primary: color)),
+          home: Center(
+            child: MerryGoRoundCarousel.builder(
+              itemCount: 3,
+              itemDependsOnDepth: false,
+              itemBuilder: (context, index, depth) => ColoredBox(
+                key: ValueKey('c$index'),
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(ring(Colors.red));
+    expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('c0'))).color,
+        Colors.red);
+    await tester.pumpWidget(ring(Colors.green));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ColoredBox>(find.byKey(const ValueKey('c0'))).color,
+        Colors.green);
+  });
+
+  group('inside a vertically scrolling page', () {
+    Widget page(ScrollController scroll, MerryGoRoundController controller,
+            {Axis axis = Axis.horizontal}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(controller: scroll, children: [
+              const SizedBox(height: 100),
+              SizedBox(
+                height: 420,
+                child: Center(
+                  child: MerryGoRoundCarousel(
+                    controller: controller,
+                    axis: axis,
+                    children: _items(6),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1500),
+            ]),
+          ),
+        );
+
+    testWidgets('a sideways drag turns the ring, not the page', (tester) async {
+      final scroll = ScrollController();
+      final controller = MerryGoRoundController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(page(scroll, controller));
+      await tester.drag(
+          find.byType(MerryGoRoundCarousel), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, isNot(0));
+      expect(scroll.offset, 0);
+    });
+
+    testWidgets('an upward drag over the ring scrolls the page',
+        (tester) async {
+      final scroll = ScrollController();
+      final controller = MerryGoRoundController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(page(scroll, controller));
+      await tester.drag(
+          find.byType(MerryGoRoundCarousel), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 0);
+      expect(scroll.offset, greaterThan(100));
+    });
+
+    testWidgets('a fling turns the ring and it settles on an item',
+        (tester) async {
+      final scroll = ScrollController();
+      final controller = MerryGoRoundController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(page(scroll, controller));
+      await tester.fling(
+          find.byType(MerryGoRoundCarousel), const Offset(-250, 0), 2500);
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, isNot(0));
+      const step = 2 * 3.141592653589793 / 6;
+      final r = controller.angle / step;
+      expect((r - r.round()).abs(), lessThan(1e-6));
+      expect(scroll.offset, 0);
+    });
+  });
+
+  group('vertical axis', () {
+    testWidgets('lays the ring out top to bottom', (tester) async {
+      await tester.pumpWidget(_app(MerryGoRoundCarousel(
+        axis: Axis.vertical,
+        tilt: 0,
+        children: _items(6),
+      )));
+      final front = tester.getCenter(find.byKey(const ValueKey('item0')));
+      final next = tester.getCenter(find.byKey(const ValueKey('item1')));
+      expect((next.dy - front.dy).abs(), greaterThan(20));
+      expect((next.dx - front.dx).abs(), lessThan(1));
+      final size = tester.getSize(find.byType(MerryGoRoundCarousel));
+      expect(size.height, greaterThan(size.width));
+    });
+
+    testWidgets('an upward swipe turns it to the next item', (tester) async {
+      final controller = MerryGoRoundController();
+      await tester.pumpWidget(_app(MerryGoRoundCarousel(
+        controller: controller,
+        axis: Axis.vertical,
+        children: _items(6),
+      )));
+      // A little over half a step on this ring (radius 225).
+      await tester.drag(
+          find.byType(MerryGoRoundCarousel), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 1);
+      // A sideways swipe does nothing.
+      await tester.drag(
+          find.byType(MerryGoRoundCarousel), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 1);
+    });
+
+    testWidgets('the up and down arrow keys turn it', (tester) async {
+      final controller = MerryGoRoundController();
+      await tester.pumpWidget(_app(MerryGoRoundCarousel(
+        controller: controller,
+        axis: Axis.vertical,
+        children: _items(6),
+      )));
+      await tester.tap(find.byKey(const ValueKey('item0')));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(controller.currentIndex, 0);
+    });
+  });
+
+  testWidgets('snapSpring settles exactly on an item and can overshoot',
+      (tester) async {
+    final controller = MerryGoRoundController();
+    final settled = <int>[];
+    await tester.pumpWidget(_app(MerryGoRoundCarousel(
+      controller: controller,
+      snapSpring: SpringDescription.withDampingRatio(
+          mass: 1, stiffness: 120, ratio: 0.3),
+      onSelectedItemChanged: settled.add,
+      children: _items(6),
+    )));
+    await tester.fling(
+        find.byType(MerryGoRoundCarousel), const Offset(-150, 0), 800);
+    const step = 2 * 3.141592653589793 / 6;
+    var lowest = controller.angle;
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (controller.angle < lowest) lowest = controller.angle;
+    }
+    await tester.pumpAndSettle();
+    final rest = controller.angle;
+    final remainder = (rest / step) - (rest / step).round();
+    expect(remainder.abs(), lessThan(1e-9));
+    expect(controller.currentIndex, isNot(0));
+    expect(settled, [controller.currentIndex]);
+    // The bouncy spring carried the wheel past its resting place (the wheel
+    // turns towards negative angles here) before it came back.
+    expect(lowest, lessThan(rest - 0.01));
+  });
+
   test('constructors validate their arguments', () {
     expect(() => MerryGoRoundCarousel(dragSensitivity: 0, children: const []),
         throwsAssertionError);
@@ -745,15 +926,6 @@ void main() {
         itemCount: 3,
         itemBuilder: (context, index, depth) => const SizedBox(),
         friction: 1,
-      ),
-      throwsAssertionError,
-    );
-    expect(
-      () => MerryGoRoundCarousel(
-        // ignore: deprecated_member_use_from_same_package
-        enableScrollWheel: false,
-        scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly,
-        children: const [],
       ),
       throwsAssertionError,
     );

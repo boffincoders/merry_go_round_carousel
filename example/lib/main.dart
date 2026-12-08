@@ -3,6 +3,7 @@ import 'package:merry_go_round_carousel/merry_go_round_carousel.dart';
 
 import 'cards_demo.dart';
 import 'images_demo.dart';
+import 'picker_demo.dart';
 import 'server_demo.dart';
 
 void main() => runApp(const DemoApp());
@@ -85,6 +86,11 @@ class _DemoPageState extends State<DemoPage> {
             tooltip: 'Image carousel',
             icon: const Icon(Icons.photo_library_outlined),
             onPressed: () => _open(context, const ImagesDemoPage()),
+          ),
+          IconButton(
+            tooltip: 'Vertical picker',
+            icon: const Icon(Icons.queue_music),
+            onPressed: () => _open(context, const PickerDemoPage()),
           ),
           IconButton(
             tooltip: 'From server',
