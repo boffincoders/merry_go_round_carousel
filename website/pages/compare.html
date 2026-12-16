@@ -1,0 +1,61 @@
+---
+title: Flutter CarouselView, PageView and 3D Circular Carousel
+description: When a 3D circular carousel fits better than CarouselView, PageView or a flat image slider, and what each one does well.
+path: compare/
+heading: CarouselView, PageView and a 3D ring
+section: compare
+schema: article
+---
+<article>
+  <p><code>merry_go_round_carousel</code> {{VERSION}} puts widgets on a circular ring with
+  perspective. Flutter's <code>CarouselView</code> and <code>PageView</code>, and the
+  <code>carousel_slider</code> package, move items along a line. They solve different layouts.
+  Package:
+  <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a>.</p>
+
+  <h2>Side by side</h2>
+  <table class="wide">
+    <thead><tr><th></th><th>Merry-go-round</th><th>CarouselView</th><th>PageView</th><th>carousel_slider</th></tr></thead>
+    <tbody>
+      <tr><td>Layout</td><td>Every item on a 3D circle</td><td>Material carousel in a line. The weighted layout shrinks neighbours</td><td>Pages in a line. <code>viewportFraction</code> can reveal a sliver of the next page</td><td>Straight slider. A center item can be enlarged. Infinite scroll is the usual setup</td></tr>
+      <tr><td>Fits</td><td>About 5 to 12 options, when seeing all of them matters</td><td>A Material row of items to browse</td><td>Full-page steps, of any count, with <code>PageView.builder</code></td><td>Banners and image sliders, including long or looping lists</td></tr>
+      <tr><td>Perspective ring</td><td><code>tilt</code>, <code>perspective</code>, depth scale and fade</td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td>Momentum and snap</td><td>Fling, then snap to an item. Optional <code>snapSpring</code></td><td>Scrolls freely. <code>itemSnapping: true</code> snaps to an item</td><td>Page snap</td><td>Snap to an item</td></tr>
+      <tr><td>Auto-rotate</td><td>Built in. Pauses for a drag, a screen reader and reduced motion</td><td>Not built in</td><td>Not built in</td><td><code>autoPlay</code></td></tr>
+      <tr><td>Vertical</td><td><code>axis: Axis.vertical</code> turns a drum</td><td><code>scrollDirection</code></td><td><code>scrollDirection</code></td><td>A vertical option</td></tr>
+      <tr><td>Bring a side item forward</td><td>Tap it (<code>rotateOnTap</code>)</td><td>Animate its <code>CarouselController</code></td><td>Animate a <code>PageController</code></td><td>Animate its <code>CarouselSliderController</code></td></tr>
+      <tr><td>Opening a card or a photo</td><td><code>MerryGoRoundCardCarousel</code> and <code>MerryGoRoundImageCarousel</code></td><td>You build the destination</td><td>You build the destination</td><td>You build the destination</td></tr>
+      <tr><td>Where it comes from</td><td>This package, plus <code>expandable_animation</code> for the open and close motion</td><td>Flutter Material</td><td>Flutter widgets</td><td>The <code>carousel_slider</code> package</td></tr>
+    </tbody>
+  </table>
+
+  <h2>When the 3D ring fits</h2>
+  <ul>
+    <li>A product, plan or character picker where the other choices should stay visible.</li>
+    <li>A short rotating gallery or an idle hero, with auto-rotation that gets out of the way.</li>
+    <li>A vertical drum for a short list, such as playlist moods.</li>
+  </ul>
+  <p>The <a href="{{ROOT}}examples/">guides</a> have copyable code for each of those.</p>
+
+  <h2>When CarouselView fits</h2>
+  <p><code>CarouselView</code> fits a Material layout that scrolls in a straight line, including the
+  weighted layout that keeps one item large and its neighbours smaller. It is part of the Flutter
+  SDK, so there is no extra package. It does not draw a circular ring or turn by itself.</p>
+
+  <h2>When PageView fits</h2>
+  <p><code>PageView</code> fits full-screen steps, onboarding pages and any long sequence. Use
+  <code>PageView.builder</code> when there are more pages than you want to build at once. A ring
+  paints every item on every frame of a spin, so it is the wrong tool for that list.</p>
+
+  <h2>When a flat slider fits</h2>
+  <p>A package such as <code>carousel_slider</code> fits image banners that loop, show one main
+  picture, and autoplay along a line. Use it when the circle, the perspective and the "see every
+  option" layout are not the point.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> none. This page is a layout choice, not a setup guide.</li>
+    <li><strong>Limitations:</strong> the table describes the public behavior of this package at {{VERSION}}, and the kind of layout the other widgets are built for. It is not a benchmark of those packages. Frame cost for this ring is in the <a href="{{ROOT}}benchmarks/">benchmarks</a>.</li>
+  </ul>
+</article>

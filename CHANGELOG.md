@@ -1,3 +1,12 @@
+## 0.6.1
+
+**Docs**
+- README: a banner, more badges (coverage, downloads, platforms, WebAssembly), an FAQ, and a comparison with `CarouselView`, `PageView` and `carousel_slider`.
+- Website: a [guide for each kind of carousel](https://boffincoders.github.io/merry_go_round_carousel/examples/), an [FAQ](https://boffincoders.github.io/merry_go_round_carousel/faq/) and a [comparison page](https://boffincoders.github.io/merry_go_round_carousel/compare/).
+- Clearer package description for pub.dev search.
+
+No code changes.
+
 ## 0.6.0
 
 **New**

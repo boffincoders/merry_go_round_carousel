@@ -1,0 +1,99 @@
+---
+title: Flutter 3D Carousel FAQ — Ring, Slider and Vertical Wheel
+description: Answers about the Flutter 3D circular carousel: how many items, PageView, CarouselView, vertical wheels, reduced motion and auto-rotation.
+path: faq/
+heading: Frequently asked questions
+section: faq
+schema: faq
+---
+<article>
+  <p>Short answers for <code>merry_go_round_carousel</code> {{VERSION}}. Each one links to the guide
+  that shows the code. Package:
+  <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a>
+  on pub.dev.</p>
+
+  <h2 id="package">What the package is</h2>
+  <h3 id="what-is-it">What is merry_go_round_carousel?</h3>
+  <p>A Flutter widget that lays a small set of widgets on a tilted 3D ring. People spin the ring
+  with a swipe, an item snaps to the front, and the ring can turn on its own. There is also a
+  card carousel whose front card opens into a page, and an image carousel with a zoomable viewer.
+  <a href="{{ROOT}}getting-started/">Getting started</a>.</p>
+
+  <h3 id="image-slider">Is this a flat image slider?</h3>
+  <p>The image carousel is a rotating gallery: photos sit on the ring, and the front photo opens
+  in a viewer. A flat slider such as <code>carousel_slider</code> moves one page along a line.
+  <a href="{{ROOT}}examples/image-gallery/">Rotating image gallery</a> and the
+  <a href="{{ROOT}}compare/">comparison</a>.</p>
+
+  <h3 id="how-many">How many items should I put on the ring?</h3>
+  <p>About 5 to 12. Every item is on screen and is painted while the ring turns. With dozens of
+  items, a list, a grid or <code>PageView</code> is the better fit. On a mid-range Android phone,
+  painting starts to drop frames from about 12 cards.
+  <a href="{{ROOT}}benchmarks/">Benchmarks</a>.</p>
+
+  <h3 id="version">Which Flutter version does it need?</h3>
+  <p>Flutter 3.27 and Dart 3.6 or later. The only dependency is
+  <a href="https://boffincoders.github.io/expandable_animation/">expandable_animation</a>, which
+  draws the card and image expansions. It runs on Android, iOS, the web and desktop.</p>
+
+  <h2 id="building">Building a carousel</h2>
+  <h3 id="build">How do I build a 3D carousel?</h3>
+  <p>Add the package and pass a list of widgets to <code>MerryGoRoundCarousel</code>. Use
+  <code>.builder</code> when each card should reflect its <code>depth</code> (0 at the back, 1 at
+  the front). <a href="{{ROOT}}examples/3d-carousel/">Build a 3D carousel</a>.</p>
+
+  <h3 id="gallery">How do I make a rotating image gallery?</h3>
+  <p>Pass any <code>ImageProvider</code>s to <code>MerryGoRoundImageCarousel</code>. The ring
+  decodes images at card size. The viewer loads the full image when a photo opens.
+  <a href="{{ROOT}}examples/image-gallery/">Rotating image gallery</a>.</p>
+
+  <h3 id="auto">How do I make cards auto-rotate?</h3>
+  <p>Set <code>autoRotate: true</code>. Rotation pauses while someone drags, and on the card
+  carousel it also pauses while a card is open. It stays off when a screen reader is running or
+  the platform asks for reduced motion.
+  <a href="{{ROOT}}examples/auto-rotating-cards/">Auto-rotating cards</a>.</p>
+
+  <h3 id="vertical">How do I make a vertical carousel?</h3>
+  <p>Set <code>axis: Axis.vertical</code>. The ring turns around a horizontal axle, so swipes and
+  the up and down arrow keys move it. A spring snap suits a picker.
+  <a href="{{ROOT}}examples/vertical-carousel/">Vertical carousel</a>.</p>
+
+  <h2 id="behavior">How it behaves</h2>
+  <h3 id="snap">Does it snap so an item is at the front?</h3>
+  <p>Yes, <code>snapToItem</code> is on by default. A fling keeps its momentum, then settles.
+  Pass <code>snapSpring</code> when the settle should bounce or follow a spring.
+  <a href="{{ROOT}}examples/circular-carousel/">Circular carousel animation</a>.</p>
+
+  <h3 id="callbacks">What is the difference between onIndexChanged and onSelectedItemChanged?</h3>
+  <p><code>onIndexChanged</code> fires for every item that reaches the front, including items that
+  only pass by during a fling. <code>onSelectedItemChanged</code> fires once the wheel has stopped
+  on a different item. Use the second one for network calls. While <code>autoRotate</code> is
+  turning, the wheel is not at rest, so the selected callback waits until rotation pauses.
+  <a href="{{ROOT}}documentation/#selection">Selection</a>.</p>
+
+  <h3 id="reduced-motion">What happens with reduced motion and screen readers?</h3>
+  <p>Auto-rotation switches off in both cases. With reduced motion, next, previous and tap move
+  instantly. Screen readers see one adjustable control, with your <code>semanticLabel</code> and
+  a position such as "3 of 8". <a href="{{ROOT}}documentation/#accessibility">Accessibility</a>.</p>
+
+  <h3 id="scrolling">Can I put it inside a scrolling page?</h3>
+  <p>Yes. The default <code>scrollBehavior</code> of <code>always</code> gives every mouse-wheel
+  and trackpad scroll to the carousel. Inside a vertically scrolling page, use
+  <code>horizontalOnly</code> so vertical scrolls move the page.
+  <a href="{{ROOT}}documentation/#scrolling">Inside a scrolling page</a>.</p>
+
+  <h2 id="choices">Choosing an approach</h2>
+  <h3 id="compare">How is this different from CarouselView, PageView and carousel_slider?</h3>
+  <p><code>CarouselView</code> and <code>PageView</code> are linear. <code>carousel_slider</code> is
+  a straight slider, often with an infinite loop. This package shows every item at once on a
+  circular ring with perspective. <a href="{{ROOT}}compare/">Side-by-side comparison</a>.</p>
+
+  <h3 id="cards-package">Does the card carousel replace expandable_animation?</h3>
+  <p>No. <code>MerryGoRoundCardCarousel</code> uses
+  <a href="https://boffincoders.github.io/expandable_animation/">expandable_animation</a> for the
+  open and close motion, and this package re-exports its widgets. Use
+  <code>expandable_animation</code> directly when the source is a list or a grid, not a ring.</p>
+
+  <h3 id="license">Is it free for commercial apps?</h3>
+  <p>Yes. The license is MIT, and there is no license key.</p>
+</article>

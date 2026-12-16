@@ -1,0 +1,55 @@
+---
+title: Flutter Rotating Image Gallery — 3D Image Slider with Zoom
+description: Build a Flutter rotating image gallery: photos on a 3D ring that open into a viewer with zoom, pan and swipe.
+path: examples/image-gallery/
+heading: Rotating image gallery
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_images.gif" alt="Flutter rotating image gallery: the front photo opens, zooms and swipes to the next image" width="270" height="491" loading="lazy"><figcaption>Open, zoom and swipe</figcaption></figure></div>
+  <p>Album covers, product photos and a short trip gallery work as a ring: every picture stays
+  visible, and the one at the front opens into a viewer.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>A row of full-size photos is heavy. The ring should decode a small version.</li>
+    <li>Opening a photo should allow zoom, pan and a move to the next picture.</li>
+    <li>Screen readers need a description of each image, not only "image".</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">MerryGoRoundImageCarousel(
+  images: [for (final p in photos) NetworkImage(p.url)],
+  semanticLabels: [for (final p in photos) p.description],
+  showThumbnails: true,
+  autoRotate: true,
+  loadingBuilder: (context, index) =&gt;
+      const Center(child: CircularProgressIndicator()),
+)</code></pre>
+  <p><code>images</code> takes any <code>ImageProvider</code>: asset, network, file or memory.
+  <code>resizeCardImages</code> is on by default, so each card decodes at twice the card's longest
+  side. A 12-megapixel photo is then about 4 MB of decoded memory on the ring instead of about
+  48 MB. The viewer loads the full image when it opens, and the images on either side, and shows
+  the small version until that finishes.</p>
+
+  <h2>How the viewer behaves</h2>
+  <ul>
+    <li>Pinch to zoom, up to <code>maxScale</code> (4). Double-tap zooms. Pan while zoomed.</li>
+    <li>Twist with two fingers, or use the rotate button. Turn both off with <code>enableRotation: false</code>.</li>
+    <li>Swipe moves between photos. While zoomed in, a sideways drag pans the photo instead.</li>
+    <li>Closing the viewer on a different photo turns the ring to that photo.</li>
+    <li>Cards use <code>BoxFit.cover</code>. The viewer shows the whole image.</li>
+  </ul>
+
+  <h2>Try it</h2>
+  <p>Open the image page in the <a href="{{ROOT}}demo/">live demo</a> (the photo icon). Parameters
+  are listed under <a href="{{ROOT}}documentation/#images">Image carousel</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> the image providers, and a text description for each photo if you set <code>semanticLabels</code>.</li>
+    <li><strong>Limitations:</strong> this is a viewer, not an editor. Network images need a connection. Keep <code>resizeCardImages</code> on for large photos. The ring still paints every card, so a long album belongs in a grid. See the <a href="{{ROOT}}benchmarks/">benchmarks</a>.</li>
+  </ul>
+</article>

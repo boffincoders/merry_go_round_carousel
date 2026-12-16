@@ -1,0 +1,77 @@
+---
+title: Flutter Auto-Rotating Cards — 3D Carousel That Opens
+description: Auto-rotate Flutter cards on a 3D ring, pause while someone interacts, and open the front card into a page.
+path: examples/auto-rotating-cards/
+heading: Auto-rotating cards
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_cards.gif" alt="Flutter auto-rotating card carousel: the front card expands to a page and is dragged back onto the ring" width="300" height="545" loading="lazy"><figcaption>The front card opens, then returns</figcaption></figure></div>
+  <p>An idle hero, a kiosk and a trip picker share one need: the ring should turn until a person
+  takes over, and the card at the front should be able to open.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>The ring should turn on its own, then stop the moment someone drags it.</li>
+    <li>Opening a card should pause the rotation so the page does not spin underneath.</li>
+    <li>Reduced motion and screen readers should not be left with a ring that keeps moving.</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">MerryGoRoundCardCarousel&lt;Trip&gt;(
+  items: trips,
+  autoRotate: true, // pauses while a card is open
+  physics: const ExpandableAnimationPhysics.spring(dampingRatio: 0.85),
+  style: MerryGoRoundCardStyle(
+    backgroundColor: scheme.surfaceContainerHighest,
+    borderColor: scheme.outlineVariant,
+    borderWidth: 1,
+  ),
+  frontStyle: MerryGoRoundCardStyle(
+    backgroundColor: scheme.surfaceContainerHighest,
+    borderColor: scheme.primary,
+    borderWidth: 3,
+  ),
+  cardBuilder: (context, trip, index, depth) =&gt; Column(children: [
+    ExpandableAnimationSlot(tag: 'icon', child: Icon(trip.icon)),
+    Text(trip.name),
+  ]),
+  detailBuilder: (context, trip, index) =&gt; TripPage(trip),
+  thumbnailBuilder: (context, trip, index, selected) =&gt;
+      TripThumb(trip, selected: selected),
+)</code></pre>
+  <p>Tap the front card, swipe it up, or press Enter to open it. Drag the page down, press back
+  or Escape, or call <code>ExpandableAnimation.of(context).collapse()</code> to put it back.
+  Tapping a side card turns the ring to it first. <code>autoRotateSpeed</code> is radians per
+  second (0.35 by default, and a negative value reverses). After a drag, rotation waits two
+  seconds and then continues.</p>
+
+  <h2 id="landing">A hero that turns until someone uses it</h2>
+  <p>A landing page or a kiosk can use the plain carousel when the cards should not open:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel(
+  autoRotate: true,
+  autoRotateSpeed: 0.25,
+  autoRotateResumeDelay: const Duration(seconds: 4),
+  center: const CompanyLogo(),
+  children: [for (final project in projects) ProjectCard(project: project)],
+)</code></pre>
+  <p><code>autoRotateResumeDelay</code> sets how long the plain carousel waits after a drag. The
+  card carousel always waits two seconds. On the web, the mouse wheel and the arrow keys turn the
+  ring too. Inside a scrolling page, set
+  <code>scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly</code> so a vertical wheel
+  scrolls the page. Turn <code>expandOnSwipeUp</code> off on a card carousel in that page, or an
+  upward drag opens the card instead of scrolling.</p>
+
+  <h2>Try it</h2>
+  <p>The card page in the <a href="{{ROOT}}demo/">live demo</a> is this example. Shared-element
+  slots and the other card parameters are in the
+  <a href="{{ROOT}}documentation/#cards">card carousel reference</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> one widget for the card face and one for the opened page. Matching <code>ExpandableAnimationSlot</code> tags if a piece of the card should fly across.</li>
+    <li><strong>Limitations:</strong> auto-rotation switches off while a screen reader is running, and when the platform asks for reduced motion. It also pauses while a card is open. <code>onSelectedItemChanged</code> waits until rotation pauses. Heavy cards can set <code>snapshotTransitions: true</code> so the morph uses cached pictures. See <a href="{{ROOT}}documentation/#accessibility">accessibility</a>.</li>
+  </ul>
+</article>

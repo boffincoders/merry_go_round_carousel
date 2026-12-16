@@ -21,7 +21,7 @@ if [[ "${1:-}" != "--skip-demo" ]]; then
     cd example
     # The platform folders aren't committed; generate the web one if needed.
     [[ -d web ]] || flutter create --platforms=web .
-    desc="A 3D rotating carousel widget for Flutter. Drag, scroll, use the arrow keys or tap a card."
+    desc="Try a Flutter 3D circular carousel. Drag, scroll, use the arrow keys or tap a card."
     sed -i.bak "s|<title>.*</title>|<title>Merry-go-round carousel – live demo</title>|; s|content=\"A new Flutter project.\"|content=\"$desc\"|" web/index.html
     rm -f web/index.html.bak
     flutter build web --release --base-href "${BASE_PATH}demo/"

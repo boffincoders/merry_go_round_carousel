@@ -12,8 +12,10 @@ on:
     paths:
       - 'website/**'
       - 'scripts/build_site.*'
+      - 'scripts/coverage.sh'
       - 'screenshots/**'
       - 'lib/**'
+      - 'test/**'
       - 'example/lib/**'
       - 'example/pubspec.yaml'
       - 'pubspec.yaml'
@@ -33,6 +35,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the sitemap uses the date each page last changed
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -47,6 +51,8 @@ jobs:
         run: ./scripts/build_site.sh
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}/
+      - name: Measure coverage for the README badge
+        run: ./scripts/coverage.sh && cp coverage/badge.json build/site/coverage.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/site

@@ -1,6 +1,6 @@
 ---
-title: Merry-Go-Round Carousel Documentation — Flutter 3D Carousel API
-description: Reference for MerryGoRoundCarousel and its controller: every parameter, selection callbacks, scrolling pages, accessibility and performance.
+title: Flutter 3D Circular Carousel API — Parameters and Controller
+description: Reference for the Flutter 3D circular carousel: perspective, snapping, vertical wheels, scrolling pages, accessibility and performance.
 path: documentation/
 heading: Documentation
 section: documentation
@@ -22,6 +22,7 @@ schema: article
       <li><a href="#scrolling">Inside a scrolling page</a></li>
       <li><a href="#accessibility">Accessibility</a></li>
       <li><a href="#performance">Performance</a></li>
+      <li><a href="#limitations">Limitations</a></li>
     </ul>
   </nav>
 
@@ -252,4 +253,16 @@ MerryGoRoundCarousel.builder(
     <li>On a mid-range Android phone, 5–8 cards stay within a 60 Hz frame budget; from about 12 cards, painting
       starts to drop frames. See the <a href="{{ROOT}}benchmarks/">benchmarks</a>, and measure with your own cards.</li>
   </ul>
+
+  <h2 id="limitations">Limitations</h2>
+  <ul>
+    <li>The ring is built for about 5 to 12 items. Every item is painted while it turns. A long list belongs in <code>PageView</code>, <code>CarouselView</code> or a flat slider. See the <a href="{{ROOT}}compare/">comparison</a>.</li>
+    <li>Auto-rotation is off while a screen reader is running, and when the platform asks for reduced motion. In that reduced-motion mode, next, previous and tap jump.</li>
+    <li><code>onSelectedItemChanged</code> does not fire while <code>autoRotate</code> is turning. It waits until the ring pauses.</li>
+    <li>On a vertical axis, <code>expandOnSwipeUp</code> is ignored, because an upward swipe turns the ring.</li>
+    <li>The image carousel is a viewer. It does not edit photos. Card images are decoded small when <code>resizeCardImages</code> is left on. The viewer loads the full image when a photo opens.</li>
+    <li>Flutter 3.27 and Dart 3.6 or later. The open and close motion comes from <a href="https://boffincoders.github.io/expandable_animation/">expandable_animation</a>.</li>
+  </ul>
+  <p>Common questions are answered on the <a href="{{ROOT}}faq/">FAQ</a>. Copyable setups are in the
+  <a href="{{ROOT}}examples/">examples</a>.</p>
 </article>

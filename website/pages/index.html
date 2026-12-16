@@ -1,9 +1,9 @@
 ---
-title: Merry-Go-Round Carousel — 3D Rotating Carousel Widget for Flutter
-description: A spinning 3D carousel for Flutter. Swipe with momentum, snap to items, tap to bring forward and auto-rotate, on mobile, web and desktop.
+title: Flutter 3D Circular Carousel & Image Slider — Merry-Go-Round
+description: A Flutter 3D circular carousel and rotating image slider, with perspective cards, swipe momentum, snapping, auto-rotation and vertical wheel layouts.
 path:
-heading: Put your cards on a 3D ring. Let them spin.
-heading_accent: Let them spin.
+heading: A Flutter 3D circular carousel. Let it spin.
+heading_accent: Let it spin.
 eyebrow: Open source · MIT · Flutter
 section: home
 schema: software
@@ -27,10 +27,11 @@ layout: landing
     <figure class="wide"><img src="{{ROOT}}assets/media/demo_web.gif" alt="Flutter 3D carousel on the web: mouse drag, scroll wheel and arrow keys" width="560" height="446" loading="lazy"><figcaption>On the web and desktop</figcaption></figure>
   </div>
 
-  <p><strong>Merry-Go-Round Carousel</strong> (<code>merry_go_round_carousel</code>) puts your widgets on a
-  tilted <strong>3D ring</strong> that users spin with a swipe. The wheel keeps its momentum, snaps so an item
-  is always at the front, brings a tapped item forward and can turn on its own. Use it for pickers,
-  showcases and onboarding where seeing every option at once and picking one should feel playful.</p>
+  <p>A flat slider shows one item and hides the rest. <strong>Merry-Go-Round Carousel</strong>
+  (<code>merry_go_round_carousel</code>) puts a short list of widgets on a tilted
+  <strong>3D ring</strong>. The wheel keeps the speed of a swipe, snaps so one item is at the front,
+  brings a tapped item forward and can turn on its own. It fits pickers, product showcases and
+  image galleries of about 5 to 12 items, on Android, iOS, web and desktop.</p>
 
 <pre><code class="language-dart">MerryGoRoundCarousel(
   autoRotate: true,
@@ -49,18 +50,19 @@ layout: landing
     <div class="card"><span class="badge">Accessibility</span><h3>Everyone can use it</h3><p>Screen readers, reduced motion, keyboard activation and a visible focus outline for keyboard users.</p></div>
   </div>
 
-  <h2>Where it fits</h2>
-  <p>The carousel works best for a small set of options, roughly 5 to 12.</p>
+  <h2>Guides</h2>
+  <p>Each guide has a working example, the Flutter version it targets, and the limits that matter.</p>
   <div class="grid">
-    <a class="card" href="{{ROOT}}examples/#cards"><h3>Cards that open into pages</h3><p>Trips, products or profiles that expand into a detail page.</p></a>
-    <a class="card" href="{{ROOT}}examples/#images"><h3>Photo galleries</h3><p>A ring of photos with a zoomable, rotatable viewer.</p></a>
-    <a class="card" href="{{ROOT}}examples/#showcase"><h3>Product showcases</h3><p>Colours, variants or models, with details that update as the wheel stops.</p></a>
-    <a class="card" href="{{ROOT}}examples/#picker"><h3>Category and mode pickers</h3><p>Genres, cuisines, workout types or characters in a game.</p></a>
-    <a class="card" href="{{ROOT}}examples/#server"><h3>Options from a server</h3><p>Loading, error and retry states, keeping the same item at the front after a refresh.</p></a>
-    <a class="card" href="{{ROOT}}examples/#landing"><h3>Landing pages and kiosks</h3><p>An auto-rotating hero section or idle display.</p></a>
+    <a class="card" href="{{ROOT}}examples/3d-carousel/"><h3>Build a 3D carousel</h3><p>A ring of cards with momentum, snapping and tap-to-front.</p></a>
+    <a class="card" href="{{ROOT}}examples/circular-carousel/"><h3>Circular carousel animation</h3><p>Tilt, perspective and a spring or a smooth settle.</p></a>
+    <a class="card" href="{{ROOT}}examples/product-showcase/"><h3>3D product showcase</h3><p>Variants and a price that loads when the wheel stops.</p></a>
+    <a class="card" href="{{ROOT}}examples/image-gallery/"><h3>Rotating image gallery</h3><p>Photos on the ring, opening into a zoomable viewer.</p></a>
+    <a class="card" href="{{ROOT}}examples/vertical-carousel/"><h3>Vertical carousel</h3><p>A drum picker with an up-and-down swipe and a bounce.</p></a>
+    <a class="card" href="{{ROOT}}examples/auto-rotating-cards/"><h3>Auto-rotating cards</h3><p>A hero that turns until someone opens the front card.</p></a>
   </div>
 
-  <p class="callout disambiguation"><strong>New in 0.6.0:</strong> vertical rings for drums and pickers, spring
-  snapping, items that aren't rebuilt while the ring turns, and card-size image decoding. See the
-  <a href="{{ROOT}}examples/#picker">examples</a> and what's next on the <a href="{{ROOT}}roadmap/">roadmap</a>.</p>
+  <p class="callout disambiguation">Choosing between this ring, <code>CarouselView</code>, <code>PageView</code>
+  and a flat slider is covered in the <a href="{{ROOT}}compare/">comparison</a>. Short answers are on the
+  <a href="{{ROOT}}faq/">FAQ</a>. Vertical rings, spring snapping and lighter images shipped in 0.6.0.
+  What's next is on the <a href="{{ROOT}}roadmap/">roadmap</a>.</p>
 </section>

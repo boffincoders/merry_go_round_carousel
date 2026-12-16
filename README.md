@@ -1,29 +1,42 @@
-# merry_go_round_carousel
+# Merry-Go-Round Carousel — Flutter 3D circular carousel and image slider
 
-[![pub version](https://img.shields.io/pub/v/merry_go_round_carousel.svg)](https://pub.dev/packages/merry_go_round_carousel)
-[![pub likes](https://img.shields.io/pub/likes/merry_go_round_carousel)](https://pub.dev/packages/merry_go_round_carousel/score)
-[![pub points](https://img.shields.io/pub/points/merry_go_round_carousel)](https://pub.dev/packages/merry_go_round_carousel/score)
-[![CI](https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml/badge.svg)](https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml)
-[![Website](https://img.shields.io/badge/website-docs%20%26%20examples-d4a012)](https://boffincoders.github.io/merry_go_round_carousel/)
-[![Live demo](https://img.shields.io/badge/demo-try%20it%20live-6750A4)](https://boffincoders.github.io/merry_go_round_carousel/demo/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/banner.png" alt="Merry-Go-Round Carousel: cards, photos and pickers on a 3D ring in Flutter, by Boffin Coders" width="100%">
+</p>
 
-A spinning 3D **merry-go-round** carousel for Flutter. Items sit on a tilted ring
-that the user can spin with a swipe. The wheel keeps its momentum, snaps to the nearest item,
-can bring a tapped item to the front, and can turn on its own.
+<p align="center">
+  <a href="https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml"><img src="https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI build status"></a>
+  <a href="https://github.com/boffincoders/merry_go_round_carousel/actions/workflows/pages.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fboffincoders.github.io%2Fmerry_go_round_carousel%2Fcoverage.json" alt="code coverage"></a>
+  <a href="https://pub.dev/packages/merry_go_round_carousel"><img src="https://img.shields.io/pub/v/merry_go_round_carousel?color=2563eb" alt="pub.dev version"></a>
+  <a href="https://pub.dev/packages/merry_go_round_carousel/score"><img src="https://img.shields.io/pub/points/merry_go_round_carousel?color=d4a012" alt="pub points"></a>
+  <a href="https://pub.dev/packages/merry_go_round_carousel/score"><img src="https://img.shields.io/pub/dm/merry_go_round_carousel?color=10b981" alt="monthly downloads"></a>
+  <a href="https://github.com/boffincoders/merry_go_round_carousel/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-059669" alt="license: MIT"></a>
+  <a href="https://boffincoders.github.io/merry_go_round_carousel/documentation/"><img src="https://img.shields.io/badge/documentation-website-0ea5e9" alt="documentation"></a>
+  <a href="https://boffincoders.github.io/merry_go_round_carousel/demo/"><img src="https://img.shields.io/badge/demo-try%20it%20live-6750a4" alt="live demo"></a>
+  <a href="https://pub.dev/packages/merry_go_round_carousel/score"><img src="https://img.shields.io/badge/wasm-compatible-654ff0" alt="WASM compatible"></a>
+  <a href="https://pub.dev/packages/merry_go_round_carousel"><img src="https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20macos%20%7C%20web%20%7C%20windows%20%7C%20linux-0284c7" alt="platforms: Android, iOS, macOS, web, Windows and Linux"></a>
+  <a href="https://boffincoders.github.io/merry_go_round_carousel/examples/"><img src="https://img.shields.io/badge/layouts-3d%20ring%20%7C%20vertical%20wheel%20%7C%20cards%20%7C%20image%20gallery-7c3aed" alt="layouts: 3D ring, vertical wheel, cards and image gallery"></a>
+  <a href="https://boffincoders.com"><img src="https://img.shields.io/badge/made%20by-Boffin%20Coders-d4a012" alt="made by Boffin Coders"></a>
+</p>
 
-**[▶ Try it live in your browser](https://boffincoders.github.io/merry_go_round_carousel/demo/)**: drag, scroll, use the arrow keys or tap a card.
-Documentation, examples and the roadmap are on the **[website](https://boffincoders.github.io/merry_go_round_carousel/)**.
+A flat slider shows one item and hides the rest. This Flutter package puts a
+small set of widgets on a tilted **3D ring**: people spin it with momentum, an item snaps to
+the front, and the ring can turn on its own or stand up as a vertical wheel.
+
+**[▶ Try it live](https://boffincoders.github.io/merry_go_round_carousel/demo/)** ·
+**[Docs and examples](https://boffincoders.github.io/merry_go_round_carousel/)** ·
+**[FAQ](https://boffincoders.github.io/merry_go_round_carousel/faq/)** ·
+**[Compare with CarouselView and PageView](https://boffincoders.github.io/merry_go_round_carousel/compare/)**
 
 | Web / desktop | Mobile |
 |:---:|:---:|
-| <img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_web.gif" alt="Carousel on web" width="480"> | <img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_mobile.gif" alt="Carousel on mobile" width="260"> |
+| <img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_web.gif" alt="Flutter 3D circular carousel on the web, turned with the mouse and scroll wheel" width="480"> | <img src="https://raw.githubusercontent.com/boffincoders/merry_go_round_carousel/main/screenshots/demo_mobile.gif" alt="Flutter 3D rotating carousel on a phone: swipe, tap to front and auto-rotate" width="260"> |
 
 ## Quick start
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.6.0
+  merry_go_round_carousel: ^0.6.1
 ```
 
 ```dart
@@ -85,20 +98,22 @@ should feel playful. Some places it fits:
   promotions or menu items, with the `center` widget as a logo or "pole".
 
 **When to use something else:** if there are many items (dozens or more), or users
-need to scan them quickly, a scrolling list, grid or `PageView` will serve them
-better than a wheel.
+need to scan them quickly, a scrolling list, grid, `PageView` or Material
+`CarouselView` will serve them better than a wheel.
 
-**Compared with a flat slider such as `carousel_slider`:** a slider shows one
-page at a time and moves in a straight line. This carousel shows every item at
-once around a 3D ring, so it suits a small set of options where seeing them all
-and picking one should feel playful. It supports
-screen readers, the keyboard and the mouse wheel.
+**Compared with `CarouselView`, `PageView` and a flat slider such as
+`carousel_slider`:** those move items along a line, one primary item at a time.
+This carousel shows every item at once around a 3D ring, so it suits a small set
+of options (about 5–12) where seeing them all matters. The
+[comparison](https://boffincoders.github.io/merry_go_round_carousel/compare/)
+lists what each one is for. This package supports screen readers, the keyboard
+and the mouse wheel.
 
 ## Install
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.6.0
+  merry_go_round_carousel: ^0.6.1
 ```
 
 or straight from GitHub:
@@ -444,6 +459,53 @@ cd example
 flutter run                                   # Android and iOS folders are included
 flutter create --org com.boffincoders .       # only for web, macOS, Windows or Linux
 ```
+
+## FAQ
+
+### Is this a flat image slider?
+
+No. Photos can sit on the ring and open in a viewer
+(`MerryGoRoundImageCarousel`), but the layout is a 3D circle, not a row.
+See the [rotating image gallery](https://boffincoders.github.io/merry_go_round_carousel/examples/image-gallery/).
+
+### How many items should I put on the ring?
+
+About 5 to 12. Every item is painted while the ring turns. On a mid-range
+Android phone, painting starts to drop frames from about 12 cards. See the
+[benchmarks](https://boffincoders.github.io/merry_go_round_carousel/benchmarks/).
+
+### How do I build a 3D carousel?
+
+Pass a list of widgets to `MerryGoRoundCarousel`, or use `.builder` when the
+front card should reflect `depth`. See
+[Getting started](#quick-start) and
+[Build a 3D carousel](https://boffincoders.github.io/merry_go_round_carousel/examples/3d-carousel/).
+
+### How do I make a vertical wheel?
+
+Set `axis: Axis.vertical`. Swipes and the up and down arrow keys turn it.
+See the [vertical carousel guide](https://boffincoders.github.io/merry_go_round_carousel/examples/vertical-carousel/).
+
+### Does auto-rotate keep going for screen readers and reduced motion?
+
+No. Auto-rotation switches off while a screen reader is running, and when the
+platform asks for reduced motion (`MediaQuery.disableAnimations`). In that
+reduced-motion mode, next, previous and tap move instantly. A drag also pauses
+auto-rotation, and a card carousel pauses it while a card is open.
+
+### How is this different from CarouselView, PageView and carousel_slider?
+
+Those are linear. This package shows every item at once on a circular ring
+with perspective. See the
+[comparison](https://boffincoders.github.io/merry_go_round_carousel/compare/).
+
+### Which Flutter version does it need?
+
+Flutter 3.27 and Dart 3.6 or later. The only dependency is
+[expandable_animation](https://pub.dev/packages/expandable_animation), which
+draws the card and image expansions. It runs on Android, iOS, web and desktop.
+
+More answers are on the [website FAQ](https://boffincoders.github.io/merry_go_round_carousel/faq/).
 
 ## Support the package
 

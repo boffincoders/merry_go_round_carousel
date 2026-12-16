@@ -1,0 +1,67 @@
+---
+title: Flutter 3D Product Carousel — Variants, Price and Selection
+description: Build a Flutter 3D product carousel that updates the name while the ring turns and loads the price when it stops.
+path: examples/product-showcase/
+heading: 3D product showcase
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_mobile.gif" alt="Flutter product carousel: a 3D ring of choices spinning on a phone" width="360" height="360" loading="lazy"><figcaption>Variants on a ring</figcaption></figure></div>
+  <p>Colours, sizes and models are a short list. A ring keeps the other variants in view while the
+  name and the price under the wheel follow the one at the front.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>The title should track the card at the front, including during a fling.</li>
+    <li>The price lookup should run once, when the wheel has stopped, not for every card that passes.</li>
+    <li>After a refresh from the server, the same product should still be at the front.</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">Column(
+  children: [
+    Text(products[front].name, style: Theme.of(context).textTheme.headlineMedium),
+    MerryGoRoundCarousel.builder(
+      itemCount: products.length,
+      itemSize: const Size(120, 160),
+      tilt: 0.28,
+      onIndexChanged: (i) =&gt; setState(() =&gt; front = i),
+      onSelectedItemChanged: (i) =&gt; loadPrice(products[i].id),
+      itemBuilder: (context, i, depth) =&gt;
+          ProductCard(product: products[i], highlighted: depth &gt; 0.97),
+    ),
+  ],
+)</code></pre>
+  <p><code>onIndexChanged</code> is the live label. <code>onSelectedItemChanged</code> is the
+  expensive work. While <code>autoRotate</code> is running the wheel is never at rest, so the
+  price callback waits until someone taps or swipes and the ring pauses.</p>
+
+  <h2 id="server">Options loaded from a server</h2>
+  <p>Keep a <code>MerryGoRoundController</code> and write the list back into the same widget.
+  <code>horizontalOnly</code> lets a vertical mouse-wheel scroll move the details under the ring
+  on the web. The selected product is <code>items[controller.currentIndex]</code>.</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  controller: controller,
+  itemCount: items.length,
+  scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly,
+  onSelectedItemChanged: (i) =&gt; setState(() =&gt; selected = items[i]),
+  onItemTap: (i) =&gt; openDetails(items[i]),
+  itemBuilder: (context, i, depth) =&gt; DestinationCard(item: items[i]),
+);</code></pre>
+  <p>The example app's <em>From server</em> page
+  (<code>example/lib/server_demo.dart</code>) shows loading, error and retry around this, and
+  puts the same item back at the front after a refresh. Swap its mock fetch for your own call.</p>
+
+  <h2>Try it</h2>
+  <p>The <a href="{{ROOT}}demo/">live demo</a> has the server page behind the cloud icon. Cards
+  that open into a product page are in
+  <a href="{{ROOT}}examples/auto-rotating-cards/">auto-rotating cards</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> the list of products, and a way to load a price by id.</li>
+    <li><strong>Limitations:</strong> do the network work in <code>onSelectedItemChanged</code>. <code>onIndexChanged</code> also fires for items that only pass the front. Auto-rotation delays that selected callback until the ring pauses. Keep the list short. See <a href="{{ROOT}}benchmarks/">benchmarks</a>.</li>
+  </ul>
+</article>

@@ -1,0 +1,59 @@
+---
+title: Flutter Vertical Carousel — Drum Picker and Wheel Layout
+description: Build a Flutter vertical carousel: a drum wheel with up-and-down swipe, arrow keys and a spring snap.
+path: examples/vertical-carousel/
+heading: Vertical carousel
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_picker.gif" alt="Flutter vertical carousel used as a playlist mood picker, settling with a small spring bounce" width="270" height="450" loading="lazy"><figcaption>A playlist mood drum</figcaption></figure></div>
+  <p>A horizontal ring is a showcase. A vertical ring is a drum: playlist moods, time slots or any
+  short list you want to roll into place.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>The choices are rows, so the gesture should be up and down, matching the list.</li>
+    <li>The row that stops in front should bounce a little, then rest.</li>
+    <li>The rows look the same at every depth, so rebuilding them on every frame is wasted work.</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  axis: Axis.vertical,
+  itemCount: moods.length,
+  itemSize: const Size(260, 64),
+  tilt: 0,
+  backOpacity: 1,
+  snapSpring: SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 220,
+    ratio: 0.55,
+  ),
+  itemDependsOnDepth: false,
+  onSelectedItemChanged: (i) =&gt; setState(() =&gt; selected = i),
+  itemBuilder: (context, i, depth) =&gt; MoodRow(mood: moods[i]),
+)</code></pre>
+  <p><code>Axis.vertical</code> turns the ring around a horizontal axle. Swipes are vertical, and
+  the up and down arrow keys rotate it once the carousel has focus.
+  <code>itemDependsOnDepth: false</code> builds each row once and only moves it while the drum
+  turns. The image carousel does that on its own. The card carousel has the same switch as
+  <code>cardDependsOnDepth</code>.</p>
+
+  <h2>Cards on a vertical ring</h2>
+  <p><code>MerryGoRoundCardCarousel</code> takes <code>axis</code> too. An upward swipe turns the
+  ring, so <code>expandOnSwipeUp</code> is ignored on a vertical axis. Open the front card with a
+  tap or with Enter. Drag the opened page down, or press back or Escape, to close it.</p>
+
+  <h2>Try it</h2>
+  <p>The <a href="{{ROOT}}demo/">live demo</a> opens this drum from the music-note icon. A
+  horizontal category picker is in <a href="{{ROOT}}examples/3d-carousel/#picker">Build a 3D
+  carousel</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later. Vertical rings shipped in 0.6.0.</li>
+    <li><strong>Prerequisites:</strong> a short list of rows. About 5 to 12 still applies.</li>
+    <li><strong>Limitations:</strong> <code>expandOnSwipeUp</code> does nothing when <code>axis</code> is vertical, because an upward swipe turns the ring. Finger and mouse drags turn the drum in every <code>scrollBehavior</code>. That setting only chooses which mouse-wheel and trackpad scrolls turn it. <code>horizontalOnly</code> gives a vertical wheel scroll to the page, so a normal mouse wheel will not turn this drum. See <a href="{{ROOT}}documentation/#scrolling">scrolling pages</a>.</li>
+  </ul>
+</article>

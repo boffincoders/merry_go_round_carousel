@@ -1,0 +1,84 @@
+---
+title: Build a Flutter 3D Carousel — Circular Ring of Cards
+description: Build a Flutter 3D circular carousel that shows every card, spins with momentum and snaps an item to the front.
+path: examples/3d-carousel/
+heading: Build a 3D carousel
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_mobile.gif" alt="Flutter 3D circular carousel on a phone: swipe, tap a card to bring it forward, then auto-rotate" width="360" height="360" loading="lazy"><figcaption>A ring of cards on a phone</figcaption></figure></div>
+  <p>A flat slider answers "what is next?" A ring answers "what are my choices?"
+  <code>MerryGoRoundCarousel</code> puts a handful of widgets on a tilted circle so people can see
+  them, spin, and land on one.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>Five to twelve options, such as rides, plans or colours, and hiding the others makes the choice harder.</li>
+    <li>The motion should keep the speed of the swipe, then stop with one item exactly at the front.</li>
+    <li>Tapping a card at the back should bring that card forward.</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">import 'package:flutter/material.dart';
+import 'package:merry_go_round_carousel/merry_go_round_carousel.dart';
+
+MerryGoRoundCarousel(
+  autoRotate: true,
+  children: [
+    for (final c in Colors.primaries.take(8)) ColoredBox(color: c),
+  ],
+)</code></pre>
+  <p>That is a working ring. Swipe to spin it. Tap an item to bring it to the front. Let go and it
+  turns on its own again.</p>
+  <p>When the front card should look different, use <code>.builder</code>. <code>depth</code> is 0
+  at the back and 1 at the front:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  itemCount: items.length,
+  itemSize: const Size(110, 140),
+  itemBuilder: (context, index, depth) {
+    final isFront = depth &gt; 0.97;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.indigo.shade400,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isFront ? Colors.amber : Colors.white24,
+          width: isFront ? 4 : 1.5,
+        ),
+      ),
+      child: Center(child: Text(items[index])),
+    );
+  },
+)</code></pre>
+
+  <h2 id="picker">Use it as a category picker</h2>
+  <p>Genres, cuisines or characters are the same ring, plus a center widget and buttons for people
+  who would rather tap. Dispose the controller with the widget that owns it.</p>
+<pre><code class="language-dart">final controller = MerryGoRoundController();
+
+MerryGoRoundCarousel.builder(
+  controller: controller,
+  itemCount: rides.length,
+  center: const Pole(),
+  onItemTap: (i) =&gt; startRide(rides[i]),
+  itemBuilder: (context, i, depth) =&gt; RideCard(ride: rides[i]),
+);
+
+IconButton(onPressed: controller.previous, icon: const Icon(Icons.chevron_left));
+IconButton(onPressed: controller.next, icon: const Icon(Icons.chevron_right));</code></pre>
+  <p>For a drum that scrolls up and down, use the
+  <a href="{{ROOT}}examples/vertical-carousel/">vertical carousel</a>.</p>
+
+  <h2>Try it</h2>
+  <p>Open the <a href="{{ROOT}}demo/">live demo</a>, then read
+  <a href="{{ROOT}}documentation/">every parameter</a> or
+  <a href="{{ROOT}}examples/circular-carousel/">how the circular motion is tuned</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> the widgets that should sit on the ring.</li>
+    <li><strong>Limitations:</strong> aim for about 5 to 12 items. A long list belongs in a <code>PageView</code> or a scrolling list. Painting cost grows with the card count. See the <a href="{{ROOT}}benchmarks/">benchmarks</a> and <a href="{{ROOT}}compare/">when another carousel fits</a>.</li>
+  </ul>
+</article>

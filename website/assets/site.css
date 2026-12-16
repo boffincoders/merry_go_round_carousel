@@ -94,6 +94,7 @@ h1, h2, h3 { font-family: var(--heading); line-height: 1.2; letter-spacing: -0.0
 .content h3 { font-size: 1.1rem; margin: 1.8rem 0 0.5rem; }
 .content p, .content li { max-width: 72ch; }
 .content table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; display: block; overflow-x: auto; }
+.content table.wide { width: min(1080px, 100vw - 40px); } /* beyond the text column */
 .content th, .content td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
 .content th { background: var(--surface-2); font-weight: 600; }
 

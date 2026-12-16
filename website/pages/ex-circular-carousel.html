@@ -1,0 +1,62 @@
+---
+title: Flutter Circular Carousel Animation — Tilt, Perspective and Snap
+description: Tune a Flutter circular carousel: tilt, perspective, swipe momentum, snapping and an optional spring settle.
+path: examples/circular-carousel/
+heading: Circular carousel animation
+section: examples
+schema: article
+---
+<article>
+  <div class="media-row"><figure><img src="{{ROOT}}assets/media/demo_web.gif" alt="Flutter circular carousel on the web, dragged with the mouse and turned with the scroll wheel" width="560" height="446" loading="lazy"><figcaption>Mouse drag and the scroll wheel on the web</figcaption></figure></div>
+  <p>The ring is a circle seen from above. Tilt, perspective and the way a fling settles are what
+  make that circle read as a wheel rather than a row of shrinking boxes.</p>
+
+  <h2>The problem</h2>
+  <ul>
+    <li>Cards should turn in 3D as they travel around, and the ones at the back should be smaller and fainter.</li>
+    <li>A fast swipe should coast, then stop with one card exactly at the front.</li>
+    <li>A picker can settle with a small bounce. A showcase should settle without one.</li>
+  </ul>
+
+  <h2>The solution</h2>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  itemCount: items.length,
+  itemSize: const Size(120, 160),
+  tilt: 0.28,            // 0 is a flat side view
+  perspective: 0.0015,   // strength of the 3D projection
+  faceOutward: true,     // cards turn to follow the ring
+  backScale: 0.55,
+  backOpacity: 0.55,
+  friction: 0.08,        // fraction of fling speed kept after 1 second
+  snapToItem: true,
+  itemBuilder: (context, i, depth) =&gt; ItemCard(item: items[i], depth: depth),
+)</code></pre>
+  <p>Leave <code>snapSpring</code> unset for the default settle. Pass a spring when the release
+  speed should carry into a bounce. An underdamped spring (a damping ratio below 1) overshoots:</p>
+<pre><code class="language-dart">snapSpring: SpringDescription.withDampingRatio(
+  mass: 1,
+  stiffness: 220,
+  ratio: 0.55,
+),</code></pre>
+  <p><code>radius</code> is automatic: it grows with the item count and <code>itemSpacing</code>
+  (1.6 item-widths by default) and shrinks to fit a narrow screen. Set <code>radius</code> when
+  you want a fixed ring.</p>
+
+  <h2>How it behaves</h2>
+  <ul>
+    <li>Drag, mouse-wheel and trackpad distances are multiplied by <code>dragSensitivity</code>. Set <code>scrollWheelSensitivity</code> when the wheel should feel different from a drag.</li>
+    <li>On the web and desktop, arrow keys rotate once the carousel has focus, and the front item shows an outline for keyboard users.</li>
+    <li>When the platform asks for reduced motion, auto-rotation stays off and next, previous and tap jump instead of animating. The tilt and perspective stay.</li>
+  </ul>
+
+  <h2>Try it</h2>
+  <p>Open the <a href="{{ROOT}}demo/">live demo</a> and drag the ring. The parameter table is in the
+  <a href="{{ROOT}}documentation/#parameters">documentation</a>.</p>
+
+  <h2 id="using-this-guide">Using this guide</h2>
+  <ul>
+    <li><strong>Package:</strong> <a href="https://pub.dev/packages/merry_go_round_carousel" rel="noopener">merry_go_round_carousel</a> {{VERSION}}. Flutter 3.27 and Dart 3.6 or later.</li>
+    <li><strong>Prerequisites:</strong> a <a href="{{ROOT}}examples/3d-carousel/">ring of items</a>.</li>
+    <li><strong>Limitations:</strong> <code>perspective</code> is a projection factor, and the useful range is near the default of 0.0015. Large values distort the ring. <code>snapSpring</code> replaces the friction settle for that stop. The <a href="{{ROOT}}benchmarks/">benchmarks</a> show how frame time grows with the number of cards.</li>
+  </ul>
+</article>

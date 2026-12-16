@@ -30,6 +30,7 @@ import html
 import json
 import re
 import shutil
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -44,6 +45,7 @@ NAV = [
     ("getting-started/", "Getting started", "getting-started"),
     ("documentation/", "Documentation", "documentation"),
     ("examples/", "Examples", "examples"),
+    ("faq/", "FAQ", "faq"),
     ("benchmarks/", "Benchmarks", "benchmarks"),
     ("roadmap/", "Roadmap", "roadmap"),
 ]
@@ -91,12 +93,56 @@ ORGANIZATION = {
 }
 
 
+def plain_text(fragment: str) -> str:
+    """Visible text of an HTML fragment, with tags and extra space removed."""
+    # Only block tags separate words: "<code>a</code>." is "a.", not "a .".
+    spaced = re.sub(r"</?(?:p|li|ul|ol|pre|div|br|h\d)\b[^>]*>", " ", fragment)
+    no_tags = re.sub(r"<[^>]+>", "", spaced)
+    return re.sub(r"\s+", " ", html.unescape(no_tags)).strip()
+
+
+def last_changed(source: Path) -> str:
+    """The date a page last changed, for the sitemap: its last commit, or
+    today if it has uncommitted changes or there is no git history."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args, "--", str(source)], cwd=ROOT,
+                              capture_output=True, text=True).stdout.strip()
+
+    today = dt.date.today().isoformat()
+    return today if git("status", "--porcelain") else git("log", "-1", "--format=%cs") or today
+
+
+def faq_entities(body: str) -> list[dict[str, object]]:
+    """Question/answer pairs from an FAQ page's h3 headings."""
+    parts = re.split(r"<h3[^>]*>(.*?)</h3>", body, flags=re.S)
+    entities: list[dict[str, object]] = []
+    for index in range(1, len(parts), 2):
+        question = plain_text(parts[index])
+        raw_answer = parts[index + 1] if index + 1 < len(parts) else ""
+        raw_answer = re.split(r"<h2[\s>]", raw_answer, maxsplit=1)[0]
+        answer = plain_text(raw_answer)
+        if question and answer:
+            entities.append({
+                "@type": "Question",
+                "name": question,
+                "acceptedAnswer": {"@type": "Answer", "text": answer},
+            })
+    return entities
+
+
 def structured_data(meta: dict[str, str], url: str, site_url: str,
-                    version: str) -> str:
+                    version: str, body: str = "") -> str:
     organization = {**ORGANIZATION, "logo": urljoin(site_url, "assets/brand/bc-gold.png")}
     graph: list[dict[str, object]] = [organization]
     org_ref = {"@id": ORGANIZATION["@id"]}
     if meta.get("schema") == "software":
+        graph.append({
+            "@type": "WebSite",
+            "name": "Merry-Go-Round Carousel",
+            "alternateName": "merry_go_round_carousel",
+            "url": site_url,
+            "publisher": org_ref,
+        })
         graph.append({
             "@type": "SoftwareSourceCode",
             "name": "merry_go_round_carousel",
@@ -117,11 +163,22 @@ def structured_data(meta: dict[str, str], url: str, site_url: str,
             "headline": meta["heading"],
             "description": meta["description"],
             "url": url,
+            "image": urljoin(site_url, "assets/social-preview.png"),
             "inLanguage": "en",
             "proficiencyLevel": "Beginner",
             "about": "Flutter carousel",
             "author": org_ref,
             "publisher": org_ref,
+        })
+    elif meta.get("schema") == "faq":
+        entities = faq_entities(body)
+        if not entities:
+            sys.exit(f"error: FAQ page {meta['path']} has no questions")
+        graph.append({
+            "@type": "FAQPage",
+            "url": url,
+            "inLanguage": "en",
+            "mainEntity": entities,
         })
     crumbs = [{"name": "Home", "item": site_url}]
     parts = [p for p in meta["path"].strip("/").split("/") if p]
@@ -151,6 +208,8 @@ SECTION_EYEBROWS = {
     "examples": "Examples",
     "benchmarks": "Benchmarks",
     "roadmap": "Roadmap",
+    "faq": "FAQ",
+    "compare": "Comparison",
 }
 
 
@@ -194,7 +253,7 @@ def render(layout: str, meta: dict[str, str], body: str, site_url: str,
         "{{ROOT}}": root,
         "{{NAV}}": "\n          ".join(nav),
         "{{VERSION}}": version,
-        "{{STRUCTURED_DATA}}": structured_data(meta, url, site_url, version),
+        "{{STRUCTURED_DATA}}": structured_data(meta, url, site_url, version, body),
         "{{OG_TYPE}}": "website" if meta.get("schema") == "software" else "article",
         "{{ROBOTS}}": '<meta name="robots" content="noindex">' if is_404 else "",
         "{{HERO_CLASS}}": "hero" if meta.get("layout") == "landing" else "page-header",
@@ -214,21 +273,27 @@ class LinkCollector(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.links: list[str] = []
+        self.ids: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
             if value and name in ("href", "src"):
                 self.links.append(value)
+            if value and name == "id":
+                self.ids.add(value)
 
 
 def check_links(site: Path, site_url: str, has_demo: bool) -> list[str]:
     errors = []
     site_host = urlparse(site_url)
+    pages: dict[Path, LinkCollector] = {}
     for page in site.rglob("*.html"):
         if (site / "demo") in page.parents:
             continue
-        collector = LinkCollector()
+        pages[page.resolve()] = collector = LinkCollector()
         collector.feed(page.read_text(encoding="utf-8"))
+    site = site.resolve()
+    for page, collector in pages.items():
         for link in collector.links:
             parsed = urlparse(link)
             if parsed.scheme in ("mailto", "tel", "data", "javascript"):
@@ -238,16 +303,55 @@ def check_links(site: Path, site_url: str, has_demo: bool) -> list[str]:
                     continue  # External links are not checked offline.
                 target = site / parsed.path[len(site_host.path):]
             else:
-                if not parsed.path:
-                    continue  # Same-page anchor.
-                target = (page.parent / parsed.path).resolve()
+                target = (page.parent / parsed.path).resolve() if parsed.path else page
             if not has_demo and (site / "demo") in [target, *target.parents]:
                 continue  # Built separately; checked when --demo is given.
             if target.is_dir() or str(target).endswith("/"):
                 target = target / "index.html"
             if not target.exists():
                 errors.append(f"{page.relative_to(site)} -> {link}")
+            elif (parsed.fragment and target in pages
+                  and parsed.fragment not in pages[target].ids):
+                errors.append(f"{page.relative_to(site)} -> {link} (no such anchor)")
     return errors
+
+
+def llms_index(pages: list[dict[str, str]], site_url: str, version: str) -> str:
+    """llms.txt: what the package is, and a link to every public page."""
+    home = next(page for page in pages if not page["path"])
+    links = "\n".join(
+        f"- [{page['heading']}]({urljoin(site_url, page['path'])}): "
+        f"{page['description']}"
+        for page in pages
+        if page["path"] and page.get("sitemap", "yes") != "no"
+    )
+    return f"""# merry_go_round_carousel
+
+> {home['description']}
+
+Flutter package by Boffin Coders. Version {version}, MIT license. Install it
+with `flutter pub add merry_go_round_carousel`. It runs on Android, iOS, web
+and desktop. It shows a small set of widgets (about 5 to 12) on a 3D ring.
+
+```dart
+import 'package:merry_go_round_carousel/merry_go_round_carousel.dart';
+
+MerryGoRoundCarousel(
+  autoRotate: true,
+  children: [for (final c in Colors.primaries.take(8)) ColoredBox(color: c)],
+)
+```
+
+## Docs
+
+{links}
+- [API reference](https://pub.dev/documentation/merry_go_round_carousel/latest/)
+
+## Source
+
+- [pub.dev](https://pub.dev/packages/merry_go_round_carousel)
+- [GitHub](https://github.com/boffincoders/merry_go_round_carousel)
+"""
 
 
 def main() -> None:
@@ -268,8 +372,8 @@ def main() -> None:
         shutil.copytree(media, OUT / "assets" / "media")
 
     layout = (WEBSITE / "layout.html").read_text(encoding="utf-8")
-    today = dt.date.today().isoformat()
-    sitemap_urls = []
+    sitemap_urls: list[tuple[str, str]] = []
+    pages_for_index: list[dict[str, str]] = []
     seen_titles: dict[str, str] = {}
     seen_descriptions: dict[str, str] = {}
     for source in sorted((WEBSITE / "pages").glob("*.html")):
@@ -284,19 +388,21 @@ def main() -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(render(layout, meta, body, site_url, args.version),
                           encoding="utf-8")
+        pages_for_index.append(meta)
         if meta.get("sitemap", "yes") != "no":
-            sitemap_urls.append(urljoin(site_url, meta["path"]))
+            sitemap_urls.append((urljoin(site_url, meta["path"]), last_changed(source)))
 
     if args.demo:
         demo = Path(args.demo)
         if not (demo / "index.html").exists():
             sys.exit(f"error: no Flutter web build at {demo}")
         shutil.copytree(demo, OUT / "demo")
-        sitemap_urls.append(urljoin(site_url, "demo/"))
+        sitemap_urls.append((urljoin(site_url, "demo/"),
+                             last_changed(ROOT / "example" / "lib")))
 
     entries = "\n".join(
-        f"  <url><loc>{html.escape(u)}</loc><lastmod>{today}</lastmod></url>"
-        for u in sitemap_urls
+        f"  <url><loc>{html.escape(u)}</loc><lastmod>{changed}</lastmod></url>"
+        for u, changed in sitemap_urls
     )
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -310,6 +416,8 @@ def main() -> None:
     )
     # GitHub Pages: serve files as-is, without Jekyll processing.
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / "llms.txt").write_text(
+        llms_index(pages_for_index, site_url, args.version), encoding="utf-8")
 
     errors = check_links(OUT, site_url, has_demo=bool(args.demo))
     if errors:
