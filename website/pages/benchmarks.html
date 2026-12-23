@@ -128,20 +128,24 @@ schema: article
     </tbody>
   </table>
   <h3 id="fading">Fading and long lists (0.7.0)</h3>
-  <p>The same phone, Flutter 3.50.3, 12 image cards on the ring, 3 seconds of auto-rotation. Each value is the average
-  of three runs, with the lowest and highest run in brackets.</p>
+  <p>Both phones, Flutter 3.50.3, profile build, 12 image cards on the ring, 3 seconds of auto-rotation. Times in
+  milliseconds. Each value is the average of three runs, with the lowest and highest run in brackets.</p>
   <table>
-    <thead><tr><th>Ring</th><th>Build avg</th><th>Raster avg</th></tr></thead>
+    <thead><tr><th>Phone</th><th>Ring</th><th>Build avg</th><th>Raster avg</th></tr></thead>
     <tbody>
-      <tr><td>Default</td><td>1.87 (1.57–2.04)</td><td>11.36 (8.85–12.71)</td></tr>
-      <tr><td><code>backOpacity: 1</code></td><td>3.62 (2.93–4.00)</td><td>7.42 (5.77–8.27)</td></tr>
-      <tr><td>100 items, <code>visibleItemCount: 12</code></td><td>1.97 (1.92–2.02)</td><td>13.19 (12.57–14.29)</td></tr>
+      <tr><td>iPhone 12</td><td>Default</td><td>1.60 (0.94–1.95)</td><td>3.28 (2.90–3.95)</td></tr>
+      <tr><td>iPhone 12</td><td><code>backOpacity: 1</code></td><td>2.50 (2.30–2.63)</td><td>2.14 (1.72–2.69)</td></tr>
+      <tr><td>iPhone 12</td><td>100 items, <code>visibleItemCount: 12</code></td><td>1.72 (1.46–1.87)</td><td>3.13 (2.86–3.41)</td></tr>
+      <tr><td>Snapdragon 765G</td><td>Default</td><td>1.87 (1.57–2.04)</td><td>11.36 (8.85–12.71)</td></tr>
+      <tr><td>Snapdragon 765G</td><td><code>backOpacity: 1</code></td><td>3.62 (2.93–4.00)</td><td>7.42 (5.77–8.27)</td></tr>
+      <tr><td>Snapdragon 765G</td><td>100 items, <code>visibleItemCount: 12</code></td><td>1.97 (1.92–2.02)</td><td>13.19 (12.57–14.29)</td></tr>
     </tbody>
   </table>
   <ul>
-    <li><strong>Fading is a large part of the painting cost.</strong> Without it, raster time is about a third lower;
-      build time goes up by about 2 ms, on a different thread.</li>
-    <li><strong>A long list costs about as much as a full ring of that size</strong>, or slightly more: an extra item can
+    <li><strong>Fading is a large part of the painting cost.</strong> Without it, raster time is about a third lower
+      on both phones; build time goes up by 1–2 ms, on a different thread. The iPhone is far within budget either
+      way.</li>
+    <li><strong>A long list costs about as much as a full ring of that size</strong>, or slightly more on the Android phone: an extra item can
       be fading in or out at the back.</li>
   </ul>
   <p>Results for desktop Chrome will be added here; see the <a href="{{ROOT}}roadmap/">roadmap</a>.</p>
