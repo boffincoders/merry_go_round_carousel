@@ -48,6 +48,9 @@ enum Card {
 
   /// [image] with `backOpacity: 1`: no fading.
   imageOpaque,
+
+  /// [image] without a shadow.
+  imageNoShadow,
 }
 
 void main() {
@@ -209,7 +212,9 @@ class _BenchApp extends StatelessWidget {
             itemBuilder: (context, index, depth) => card == Card.simple
                 ? _SimpleCard(index: index)
                 : _ImageCard(
-                    index: index, bytes: images[index % images.length]),
+                    index: index,
+                    bytes: images[index % images.length],
+                    shadow: card != Card.imageNoShadow),
           ),
         ),
       ),
@@ -241,7 +246,9 @@ class _SimpleCard extends StatelessWidget {
 }
 
 class _ImageCard extends StatelessWidget {
-  const _ImageCard({required this.index, required this.bytes});
+  const _ImageCard(
+      {required this.index, required this.bytes, this.shadow = true});
+  final bool shadow;
   final int index;
   final Uint8List bytes;
 
@@ -250,8 +257,10 @@ class _ImageCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(blurRadius: 8, offset: Offset(0, 4), color: Colors.black38),
+        boxShadow: [
+          if (shadow)
+            const BoxShadow(
+                blurRadius: 8, offset: Offset(0, 4), color: Colors.black38),
         ],
       ),
       child: ClipRRect(

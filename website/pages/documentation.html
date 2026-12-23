@@ -286,6 +286,10 @@ MerryGoRoundCarousel.builder(
     <li>If painting is the bottleneck, try <code>backOpacity: 1</code>. Items then don't fade towards the back, and
       the GPU doesn't need a separate layer for each one. See the
       <a href="{{ROOT}}benchmarks/#fading">measurements</a>.</li>
+    <li>For low-end Android phones, keep about 5 cards on the ring and leave out shadows, which the card and image
+      carousels have by default:
+      <code>style: MerryGoRoundImageCarousel.defaultStyle.copyWith(boxShadow: const [])</code>.
+      In our <a href="{{ROOT}}benchmarks/#low-end">measurements</a> this cut painting time by about 43%.</li>
     <li>Do expensive work in <code>onSelectedItemChanged</code>, not <code>onIndexChanged</code>.</li>
     <li>On a mid-range Android phone, 5–8 cards stay within a 60 Hz frame budget; from about 12 cards, painting
       starts to drop frames. See the <a href="{{ROOT}}benchmarks/">benchmarks</a>, and measure with your own cards.</li>

@@ -413,7 +413,12 @@ To keep that cheap:
 - If painting is the bottleneck, try `backOpacity: 1`. Items then don't fade
   towards the back, and the GPU doesn't need a separate layer for each one. With
   12 image cards on a Snapdragon 765G, painting took about a third less time
-  (building took about 2 ms more).
+  (building took about 2 ms more). On a low-end phone it helped much less.
+- For low-end Android phones, keep about 5 cards on the ring and leave out
+  shadows, which the card and image carousels have by default:
+  `style: MerryGoRoundImageCarousel.defaultStyle.copyWith(boxShadow: const [])`.
+  On a Snapdragon 625, 5 image cards took 22 ms to paint with shadows and 12 ms
+  without.
 - In the image carousel, keep `resizeCardImages` on so images are decoded at
   card size.
 - Profile with real cards in Flutter DevTools. On an iPhone 12 even 20 cards
