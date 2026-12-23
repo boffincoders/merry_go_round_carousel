@@ -18,7 +18,7 @@ schema: article
     <thead><tr><th></th><th>Merry-go-round</th><th>CarouselView</th><th>PageView</th><th>carousel_slider</th></tr></thead>
     <tbody>
       <tr><td>Layout</td><td>Every item on a 3D circle</td><td>Material carousel in a line. The weighted layout shrinks neighbours</td><td>Pages in a line. <code>viewportFraction</code> can reveal a sliver of the next page</td><td>Straight slider. A center item can be enlarged. Infinite scroll is the usual setup</td></tr>
-      <tr><td>Fits</td><td>About 5 to 12 options, when seeing all of them matters</td><td>A Material row of items to browse</td><td>Full-page steps, of any count, with <code>PageView.builder</code></td><td>Banners and image sliders, including long or looping lists</td></tr>
+      <tr><td>Fits</td><td>About 5 to 12 options, when seeing all of them matters (longer lists with <code>visibleItemCount</code>)</td><td>A Material row of items to browse</td><td>Full-page steps, of any count, with <code>PageView.builder</code></td><td>Banners and image sliders, including long or looping lists</td></tr>
       <tr><td>Perspective ring</td><td><code>tilt</code>, <code>perspective</code>, depth scale and fade</td><td>No</td><td>No</td><td>No</td></tr>
       <tr><td>Momentum and snap</td><td>Fling, then snap to an item. Optional <code>snapSpring</code></td><td>Scrolls freely. <code>itemSnapping: true</code> snaps to an item</td><td>Page snap</td><td>Snap to an item</td></tr>
       <tr><td>Auto-rotate</td><td>Built in. Pauses for a drag, a screen reader and reduced motion</td><td>Not built in</td><td>Not built in</td><td><code>autoPlay</code></td></tr>

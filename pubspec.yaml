@@ -1,6 +1,6 @@
 name: merry_go_round_carousel
 description: "Flutter 3D circular carousel and rotating image slider with perspective cards, swipe momentum, snapping, auto-rotation and vertical wheel layouts."
-version: 0.6.1
+version: 0.7.0
 homepage: https://boffincoders.github.io/merry_go_round_carousel/
 repository: https://github.com/boffincoders/merry_go_round_carousel
 issue_tracker: https://github.com/boffincoders/merry_go_round_carousel/issues
@@ -24,7 +24,7 @@ environment:
   flutter: ">=3.27.0"
 
 dependencies:
-  expandable_animation: ^0.6.1
+  expandable_animation: ^0.7.0
   flutter:
     sdk: flutter
 

@@ -41,6 +41,13 @@ enum Card {
   /// [image] with `itemDependsOnDepth: false`: items are built once and
   /// reused while the ring turns.
   imageCached,
+
+  /// [image] with 100 items and `visibleItemCount` set to the item count
+  /// being measured.
+  imageOf100,
+
+  /// [image] with `backOpacity: 1`: no fading.
+  imageOpaque,
 }
 
 void main() {
@@ -191,10 +198,12 @@ class _BenchApp extends StatelessWidget {
         body: Center(
           child: MerryGoRoundCarousel.builder(
             controller: controller,
-            itemCount: count,
+            itemCount: card == Card.imageOf100 ? 100 : count,
+            visibleItemCount: card == Card.imageOf100 ? count : null,
             itemSize: itemSize,
             autoRotate: autoRotate,
             autoRotateSpeed: 0.8,
+            backOpacity: card == Card.imageOpaque ? 1 : 0.55,
             addRepaintBoundaries: card != Card.imageNoBoundaries,
             itemDependsOnDepth: card != Card.imageCached,
             itemBuilder: (context, index, depth) => card == Card.simple

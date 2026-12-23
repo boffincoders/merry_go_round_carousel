@@ -18,6 +18,8 @@ schema: article
       <li><a href="#images">Image carousel</a></li>
       <li><a href="#snapshots">Snapshot transitions</a></li>
       <li><a href="#selection">Selection: while spinning vs. at rest</a></li>
+      <li><a href="#changes">Lists that change</a></li>
+      <li><a href="#long-lists">Long lists</a></li>
       <li><a href="#sizes">Phones, tablets and web</a></li>
       <li><a href="#scrolling">Inside a scrolling page</a></li>
       <li><a href="#accessibility">Accessibility</a></li>
@@ -41,7 +43,7 @@ schema: article
       <tr><td><code>itemSpacing</code></td><td><code>1.6</code></td><td>Space per item around the ring, in item widths (used when <code>radius</code> is null)</td></tr>
       <tr><td><code>itemSize</code></td><td><code>Size(110, 150)</code></td><td>Size of each item before depth scaling</td></tr>
       <tr><td><code>tilt</code></td><td><code>0.25</code></td><td>How much the ring is seen from above (0 = flat side view)</td></tr>
-      <tr><td><code>backScale</code> / <code>backOpacity</code></td><td><code>0.55</code> / <code>0.55</code></td><td>Scale and opacity of the item at the very back</td></tr>
+      <tr><td><code>backScale</code> / <code>backOpacity</code></td><td><code>0.55</code> / <code>0.55</code></td><td>Scale and opacity of the item at the very back. <code>backOpacity: 1</code> turns fading off, which is cheaper to paint</td></tr>
       <tr><td><code>faceOutward</code></td><td><code>true</code></td><td>Turn items in 3D to follow the ring</td></tr>
       <tr><td><code>perspective</code></td><td><code>0.0015</code></td><td>Strength of the 3D perspective</td></tr>
       <tr><td><code>autoRotate</code></td><td><code>false</code></td><td>Keep turning on its own</td></tr>
@@ -64,6 +66,9 @@ schema: article
       <tr><td><code>center</code></td><td>–</td><td>Widget in the middle of the ring</td></tr>
       <tr><td><code>addRepaintBoundaries</code></td><td><code>true</code></td><td>Wrap each item in a <code>RepaintBoundary</code> so moving it doesn't repaint its contents</td></tr>
       <tr><td><code>itemDependsOnDepth</code></td><td><code>true</code></td><td><code>.builder</code> only. Set to <code>false</code> when items look the same at any depth: each is built once and reused while the ring turns</td></tr>
+      <tr><td><code>itemKey</code></td><td>–</td><td>What identifies each item, such as its id. The front item then stays at the front when the list changes, and the change is animated. See <a href="#changes">Lists that change</a></td></tr>
+      <tr><td><code>itemChangeDuration</code></td><td><code>400ms</code></td><td>How long items take to move, fade in and fade out after a change (needs <code>itemKey</code>)</td></tr>
+      <tr><td><code>visibleItemCount</code></td><td>all</td><td>The most items on the ring at a time (3 or more). See <a href="#long-lists">Long lists</a></td></tr>
       <tr><td><code>semanticLabel</code></td><td>–</td><td>What screen readers call the carousel, e.g. "Destinations"</td></tr>
       <tr><td><code>semanticValueBuilder</code></td><td><code>"3 of 8"</code></td><td>Position text read by screen readers (override to translate)</td></tr>
       <tr><td><code>showFocusHighlight</code></td><td><code>true</code></td><td>Outline the front item while the carousel has keyboard focus</td></tr>
@@ -111,13 +116,15 @@ schema: article
       <tr><td><code>snapshotTransitions</code></td><td>false</td><td>Draw the card and the view from snapshots while they morph.</td></tr>
       <tr><td><code>thumbnailBuilder</code></td><td>null</td><td>Builds a thumbnail bar under the ring: <code>(context, item, index, selected)</code>. Tapping one turns the ring.</td></tr>
       <tr><td><code>thumbnailSize / thumbnailSpacing</code></td><td>48 × 48 / 8</td><td>Size of and space between thumbnails.</td></tr>
+      <tr><td><code>itemKey</code></td><td>null</td><td>Identifies each item: <code>(item, index)</code>. An open card then stays open when its position changes, and closes if its item is removed. See <a href="#changes">Lists that change</a>.</td></tr>
       <tr><td><code>onExpanded / onCollapsed</code></td><td>—</td><td>Called with the index when a card has opened or closed.</td></tr>
     </tbody>
   </table>
   <p>It also takes the ring's main options: <code>controller</code>, <code>initialIndex</code>, <code>itemSize</code>
   (140 × 190), <code>radius</code>, <code>itemSpacing</code>, <code>tilt</code>, <code>autoRotate</code> (stops while a card
   is open), <code>autoRotateSpeed</code>, <code>center</code>, <code>semanticLabel</code>, <code>scrollBehavior</code>,
-  <code>enableKeyboard</code>, <code>onIndexChanged</code> and <code>onSelectedItemChanged</code>.</p>
+  <code>enableKeyboard</code>, <code>onIndexChanged</code>, <code>onSelectedItemChanged</code>, <code>itemChangeDuration</code>,
+  <code>backOpacity</code> and <code>visibleItemCount</code>.</p>
   <p>To open or close a card from code, give the carousel a
   <code>GlobalKey&lt;MerryGoRoundCardCarouselState&lt;T&gt;&gt;</code> and call <code>expand(index)</code> (it turns the
   ring first if needed) or <code>collapse()</code>. <code>expandedIndex</code> tells you which card is open.</p>
@@ -155,6 +162,7 @@ final front = style.copyWith(borderColor: const Color(0xFFFFC107), borderWidth: 
     <tbody>
       <tr><td><code>images</code></td><td>required</td><td>Any <code>ImageProvider</code>s: assets, network images, files or memory.</td></tr>
       <tr><td><code>semanticLabels</code></td><td>null</td><td>A description of each image for screen readers.</td></tr>
+      <tr><td><code>imageKeys</code></td><td>null</td><td>What identifies each image, in the same order as <code>images</code>. The ring and the open viewer then follow their image when the list changes.</td></tr>
       <tr><td><code>fit</code></td><td><code>BoxFit.cover</code></td><td>How each image fills its card. The viewer always shows the whole image.</td></tr>
       <tr><td><code>resizeCardImages</code></td><td>true</td><td>Decode the ring's images at twice the card's longest side instead of full size. A 12-megapixel photo then takes about 4 MB instead of about 48 MB.</td></tr>
       <tr><td><code>style / frontStyle</code></td><td>dark card / <code>style</code></td><td>The look of the cards.</td></tr>
@@ -189,6 +197,31 @@ final front = style.copyWith(borderColor: const Color(0xFFFFC107), borderWidth: 
 );</code></pre>
   <p>While <code>autoRotate</code> is turning the wheel it is never at rest, so <code>onSelectedItemChanged</code>
   waits until rotation pauses, for example after the user taps or swipes.</p>
+
+  <h2 id="changes">Lists that change</h2>
+  <p>Without <code>itemKey</code>, the ring only knows positions: insert an item before the front one and a different
+  item is at the front. Give each item an identity and the ring follows the item instead:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  itemCount: items.length,
+  itemKey: (i) =&gt; items[i].id, // must be different for every item
+  itemBuilder: (context, i, depth) =&gt; MyCard(item: items[i]),
+);</code></pre>
+  <p>Then call <code>setState</code> with the new list. The front item stays at the front, new items fade in, removed
+  ones fade out, and the rest slide to their new places. Items keep their widget state when they move. With reduced
+  motion the change is instant.</p>
+  <p>The card carousel takes <code>itemKey: (item, index) =&gt; item.id</code>; the image carousel takes a list,
+  <code>imageKeys</code>.</p>
+
+  <h2 id="long-lists">Long lists</h2>
+  <p><code>visibleItemCount</code> limits how many items are on the ring. The others are not built; they come in at
+  the back as the ring turns, and every item can still be reached:</p>
+<pre><code class="language-dart">MerryGoRoundCarousel.builder(
+  itemCount: 200,
+  visibleItemCount: 9,
+  itemBuilder: (context, i, depth) =&gt; MyCard(item: items[i]),
+);</code></pre>
+  <p>It works on the card and image carousels too. The image carousel then loads card images as they come onto the
+  ring instead of all at the start.</p>
 
   <h2 id="sizes">Phones, tablets and web</h2>
   <p>When <code>radius</code> is null the ring is only as big as the items need, so on a wide screen it stays centered
@@ -249,6 +282,10 @@ MerryGoRoundCarousel.builder(
       <code>const</code> widget or build it once outside the builder.</li>
     <li>Each item is wrapped in a <code>RepaintBoundary</code> (<code>addRepaintBoundaries</code>), so moving it
       doesn't repaint its contents.</li>
+    <li>With more than about 12 items, set <code>visibleItemCount</code> so only that many are built and painted.</li>
+    <li>If painting is the bottleneck, try <code>backOpacity: 1</code>. Items then don't fade towards the back, and
+      the GPU doesn't need a separate layer for each one. See the
+      <a href="{{ROOT}}benchmarks/#fading">measurements</a>.</li>
     <li>Do expensive work in <code>onSelectedItemChanged</code>, not <code>onIndexChanged</code>.</li>
     <li>On a mid-range Android phone, 5–8 cards stay within a 60 Hz frame budget; from about 12 cards, painting
       starts to drop frames. See the <a href="{{ROOT}}benchmarks/">benchmarks</a>, and measure with your own cards.</li>
@@ -256,7 +293,7 @@ MerryGoRoundCarousel.builder(
 
   <h2 id="limitations">Limitations</h2>
   <ul>
-    <li>The ring is built for about 5 to 12 items. Every item is painted while it turns. A long list belongs in <code>PageView</code>, <code>CarouselView</code> or a flat slider. See the <a href="{{ROOT}}compare/">comparison</a>.</li>
+    <li>The ring is built for about 5 to 12 items at a time. Every item on it is painted while it turns. For more, set <a href="#long-lists"><code>visibleItemCount</code></a>. A list people need to scan quickly still belongs in <code>PageView</code>, <code>CarouselView</code> or a flat slider. See the <a href="{{ROOT}}compare/">comparison</a>.</li>
     <li>Auto-rotation is off while a screen reader is running, and when the platform asks for reduced motion. In that reduced-motion mode, next, previous and tap jump.</li>
     <li><code>onSelectedItemChanged</code> does not fire while <code>autoRotate</code> is turning. It waits until the ring pauses.</li>
     <li>On a vertical axis, <code>expandOnSwipeUp</code> is ignored, because an upward swipe turns the ring.</li>

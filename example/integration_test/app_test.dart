@@ -59,6 +59,9 @@ Future<void> _pinch(
   const diagonal = Offset(0.7071, 0.7071);
   final a = await tester.startGesture(center - diagonal * from, pointer: 7);
   final b = await tester.startGesture(center + diagonal * from, pointer: 8);
+  // Fingers rest for a frame before they move, as real ones do. Android's drag
+  // threshold is small enough for a swipe to win otherwise.
+  await tester.pump(const Duration(milliseconds: 16));
   for (var i = 1; i <= 10; i++) {
     final d = from + (to - from) * i / 10;
     await a.moveTo(center - diagonal * d);
@@ -109,8 +112,14 @@ void main() {
     // With snapshot transitions on, swipe the front card up.
     await tester.tap(find.text('Snapshot transitions'));
     await _run(tester, const Duration(milliseconds: 500));
-    await tester.fling(_frontCard(), const Offset(0, -200), 1500);
-    await _waitFor(tester, find.text('Book this trip'));
+    // The first swipe of a debug build can hit a frame over 40 ms, after which
+    // Flutter takes the finger as stopped (no fling), so allow a second one.
+    final page = find.text('Book this trip');
+    for (var i = 0; i < 2 && page.evaluate().isEmpty; i++) {
+      await tester.fling(_frontCard(), const Offset(0, -200), 1500);
+      await _run(tester, const Duration(seconds: 1));
+    }
+    expect(page, findsOneWidget);
     await _run(tester, const Duration(milliseconds: 800));
 
     // Drag the page down to dismiss it.
@@ -183,11 +192,31 @@ void main() {
     expect(find.textContaining('Play Workout'), findsOneWidget);
   });
 
-  testWidgets('from server page loads its options', (tester) async {
+  testWidgets('from server page keeps its selection when the list changes',
+      (tester) async {
     await tester.pumpWidget(const DemoApp());
     await _run(tester, const Duration(milliseconds: 500));
     await tester.tap(find.byTooltip('From server'));
     await _waitFor(tester, find.text('Simulate server error'));
     expect(find.text('Book'), findsOneWidget);
+
+    // Jaipur costs less than the limit; Ladakh doesn't. Both a refresh, which
+    // comes back in another order, and the filter keep Jaipur at the front.
+    tester
+        .widget<MerryGoRoundCarousel>(find.byType(MerryGoRoundCarousel))
+        .controller!
+        .jumpToIndex(2);
+    await _run(tester, const Duration(seconds: 1));
+    expect(find.text('Jaipur, India'), findsOneWidget);
+    await tester.tap(find.byTooltip('Refresh'));
+    await _run(tester, const Duration(seconds: 3));
+    expect(find.text('Jaipur, India'), findsOneWidget);
+    final filter = find.text('Under ₹20,000');
+    await tester.ensureVisible(filter);
+    await _run(tester, const Duration(milliseconds: 300));
+    await tester.tap(filter);
+    await _run(tester, const Duration(seconds: 1));
+    expect(find.text('Jaipur, India'), findsOneWidget);
+    expect(find.text('Ladakh'), findsNothing);
   });
 }

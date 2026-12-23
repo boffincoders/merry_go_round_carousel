@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:expandable_animation/expandable_animation.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import 'card_carousel.dart';
@@ -57,6 +58,9 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
     super.key,
     required this.images,
     this.semanticLabels,
+    this.imageKeys,
+    this.itemChangeDuration = const Duration(milliseconds: 400),
+    this.visibleItemCount,
     this.fit = BoxFit.cover,
     this.resizeCardImages = true,
     this.style = defaultStyle,
@@ -74,6 +78,7 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
     this.itemSize = const Size(140, 190),
     this.radius,
     this.tilt = 0.25,
+    this.backOpacity = 0.55,
     this.axis = Axis.horizontal,
     this.snapSpring,
     this.focusDecoration,
@@ -87,6 +92,10 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
   })  : assert(
           semanticLabels == null || semanticLabels.length == images.length,
           'semanticLabels must have one label per image.',
+        ),
+        assert(
+          imageKeys == null || imageKeys.length == images.length,
+          'imageKeys must have one key per image.',
         ),
         assert(maxScale >= 1, 'maxScale must be at least 1.');
 
@@ -105,6 +114,24 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
   /// A description of each image for screen readers, in the same order as
   /// [images].
   final List<String>? semanticLabels;
+
+  /// What identifies each image, in the same order as [images]: for example
+  /// database ids or URLs. Each one must be different.
+  ///
+  /// The ring, the thumbnails and the open viewer then follow their image
+  /// when [images] changes, and the change is animated. See
+  /// [MerryGoRoundCarousel.itemKey].
+  final List<Object>? imageKeys;
+
+  /// How long cards take to move, fade in and fade out when [images]
+  /// changes. See [MerryGoRoundCarousel.itemChangeDuration].
+  final Duration itemChangeDuration;
+
+  /// The most cards on the ring at a time, for large albums. Images are then
+  /// loaded as they come round from the back instead of all at the start,
+  /// and the viewer can still swipe through all of them. See
+  /// [MerryGoRoundCarousel.visibleItemCount].
+  final int? visibleItemCount;
 
   /// How each image fills its card. The viewer always shows the whole image.
   /// Defaults to [BoxFit.cover].
@@ -172,6 +199,10 @@ class MerryGoRoundImageCarousel extends StatefulWidget {
 
   /// How much the ring is seen from above.
   final double tilt;
+
+  /// Opacity of the card at the very back. With 1, cards don't fade, which is
+  /// cheaper to paint. See [MerryGoRoundCarousel.backOpacity].
+  final double backOpacity;
 
   /// Drawn over the front card while the carousel shows its keyboard focus
   /// highlight (after tabbing to it, or pressing a key while it has focus).
@@ -281,6 +312,8 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
                 policy: ResizeImagePolicy.fit,
               ),
     ];
+    // With a limited ring, cards load as they come round from the back.
+    if (widget.visibleItemCount != null) return _cardImages;
     for (final image in _cardImages) {
       // Failures show up in the card's errorBuilder; don't report them twice.
       precacheImage(image, context, onError: (_, __) {});
@@ -307,6 +340,8 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
   String? _label(int index) => widget.semanticLabels?[index];
 
   Widget _buildImage(BuildContext context, int index, BoxFit fit) {
+    // A viewer that is closing because its image was removed.
+    if (index >= _cardImages.length) return const SizedBox.expand();
     return Image(
       image: _cardImages[index],
       fit: fit,
@@ -326,7 +361,7 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
   /// The full-size image for the viewer, showing the card's image until it
   /// has loaded.
   Widget _buildViewerImage(BuildContext context, int index) {
-    if (!widget.resizeCardImages) {
+    if (!widget.resizeCardImages || index >= widget.images.length) {
       return _buildImage(context, index, BoxFit.contain);
     }
     return Image(
@@ -348,6 +383,11 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
     _resolveCardImages();
     return MerryGoRoundCardCarousel<ImageProvider>(
       items: widget.images,
+      itemKey: widget.imageKeys == null
+          ? null
+          : (image, index) => widget.imageKeys![index],
+      itemChangeDuration: widget.itemChangeDuration,
+      visibleItemCount: widget.visibleItemCount,
       controller: _controller,
       style: widget.style,
       frontStyle: widget.frontStyle,
@@ -357,6 +397,7 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
       itemSize: widget.itemSize,
       radius: widget.radius,
       tilt: widget.tilt,
+      backOpacity: widget.backOpacity,
       axis: widget.axis,
       snapSpring: widget.snapSpring,
       focusDecoration: widget.focusDecoration,
@@ -386,6 +427,7 @@ class _MerryGoRoundImageCarouselState extends State<MerryGoRoundImageCarousel> {
           _buildImage(context, index, widget.fit),
       detailBuilder: (context, image, index) => _ImageViewer(
         count: widget.images.length,
+        imageKeys: widget.imageKeys,
         initialIndex: index,
         background: widget.viewerBackgroundColor,
         maxScale: widget.maxScale,
@@ -433,6 +475,7 @@ class _Thumbnail extends StatelessWidget {
 class _ImageViewer extends StatefulWidget {
   const _ImageViewer({
     required this.count,
+    required this.imageKeys,
     required this.initialIndex,
     required this.background,
     required this.maxScale,
@@ -443,6 +486,7 @@ class _ImageViewer extends StatefulWidget {
   });
 
   final int count;
+  final List<Object>? imageKeys;
   final int initialIndex;
   final Color background;
   final double maxScale;
@@ -456,8 +500,7 @@ class _ImageViewer extends StatefulWidget {
 }
 
 class _ImageViewerState extends State<_ImageViewer> {
-  late final PageController _pages =
-      PageController(initialPage: widget.initialIndex);
+  late PageController _pages = PageController(initialPage: widget.initialIndex);
   late int _page = widget.initialIndex;
   bool _zoomed = false;
 
@@ -465,6 +508,34 @@ class _ImageViewerState extends State<_ImageViewer> {
   void initState() {
     super.initState();
     widget.onOpen(widget.initialIndex);
+  }
+
+  @override
+  void didUpdateWidget(_ImageViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final before = oldWidget.imageKeys;
+    final now = widget.imageKeys;
+    if (before == null || now == null || listEquals(before, now)) return;
+    // Keep each image's zoom and rotation.
+    final rotatables = <int, GlobalKey<_RotatableState>>{};
+    _rotatables.forEach((i, key) {
+      final to = i < before.length ? now.indexOf(before[i]) : -1;
+      if (to >= 0) rotatables[to] = key;
+    });
+    _rotatables
+      ..clear()
+      ..addAll(rotatables);
+    // Stay on the image being looked at. A new page view starts on the right
+    // page; jumping would show the wrong image for a frame.
+    final page = _page < before.length ? now.indexOf(before[_page]) : -1;
+    if (page < 0 || page == _page) return;
+    final old = _pages;
+    _pages = PageController(initialPage: page);
+    _page = page;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      old.dispose();
+      if (mounted) widget.onPageChanged(page);
+    });
   }
 
   /// Fingers on the viewer. With two or more it is a pinch or a twist, so
@@ -523,6 +594,7 @@ class _ImageViewerState extends State<_ImageViewer> {
             onPointerUp: _pointerUp,
             onPointerCancel: _pointerUp,
             child: PageView.builder(
+              key: ObjectKey(_pages),
               controller: _pages,
               // While zoomed in, a sideways drag pans the image; with two
               // fingers down it is a pinch or a twist.

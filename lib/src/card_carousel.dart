@@ -84,6 +84,9 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
     required this.items,
     required this.cardBuilder,
     required this.detailBuilder,
+    this.itemKey,
+    this.itemChangeDuration = const Duration(milliseconds: 400),
+    this.visibleItemCount,
     this.cardDependsOnDepth = true,
     this.style = defaultStyle,
     this.frontStyle,
@@ -106,6 +109,7 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
     this.radius,
     this.itemSpacing = 1.6,
     this.tilt = 0.25,
+    this.backOpacity = 0.55,
     this.axis = Axis.horizontal,
     this.snapSpring,
     this.focusDecoration,
@@ -133,6 +137,23 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
 
   /// The items, one card each.
   final List<T> items;
+
+  /// Identifies an item, for example by its database id:
+  /// `itemKey: (product, index) => product.id`.
+  ///
+  /// The ring, the thumbnails and an open card then follow their item when
+  /// [items] changes, and the change is animated. If the item of an open card
+  /// is removed, the card closes. See [MerryGoRoundCarousel.itemKey].
+  final Object Function(T item, int index)? itemKey;
+
+  /// How long cards take to move, fade in and fade out when [items] changes.
+  /// See [MerryGoRoundCarousel.itemChangeDuration].
+  final Duration itemChangeDuration;
+
+  /// The most cards on the ring at a time, for long lists. The thumbnail bar
+  /// then builds only the thumbnails in view too. See
+  /// [MerryGoRoundCarousel.visibleItemCount].
+  final int? visibleItemCount;
 
   /// Builds the content of each card. The carousel draws the card itself
   /// (background, border, corners, shadow) from [style] and [frontStyle].
@@ -233,6 +254,10 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
   /// How much the ring is seen from above. See [MerryGoRoundCarousel.tilt].
   final double tilt;
 
+  /// Opacity of the card at the very back. With 1, cards don't fade, which is
+  /// cheaper to paint. See [MerryGoRoundCarousel.backOpacity].
+  final double backOpacity;
+
   /// Drawn over the front card while the carousel shows its keyboard focus
   /// highlight (after tabbing to it, or pressing a key while it has focus).
   ///
@@ -292,22 +317,24 @@ class MerryGoRoundCardCarousel<T> extends StatefulWidget {
 class MerryGoRoundCardCarouselState<T>
     extends State<MerryGoRoundCardCarousel<T>> {
   MerryGoRoundController? _ownedController;
-  final Map<int, ExpandableAnimationController> _expanders = {};
-  final Map<int, ValueNotifier<bool>> _snapshotting = {};
-  final Map<int, GlobalKey> _thumbnailKeys = {};
+  final Map<Object, GlobalKey> _thumbnailKeys = {};
+  final ScrollController _thumbnailScroll = ScrollController();
+
+  /// The cards on the ring, by [_idOf].
+  final Map<Object, _CardHostState> _hosts = {};
 
   /// Card contents built once, when `cardDependsOnDepth` is false.
   final Map<int, Widget> _cardCache = {};
   int _front = 0;
 
-  /// Items that are expanded or on their way in or out.
-  final Set<int> _open = {};
+  /// Items that are expanded or on their way in or out, by [_idOf].
+  final Set<Object> _open = {};
 
   MerryGoRoundController get _controller =>
       widget.controller ?? _ownedController!;
 
   /// The index of the expanded card, or null when none is.
-  int? get expandedIndex => _open.isEmpty ? null : _open.first;
+  int? get expandedIndex => _open.isEmpty ? null : _indexOf(_open.first);
 
   @override
   void initState() {
@@ -338,64 +365,88 @@ class MerryGoRoundCardCarouselState<T>
         _ownedController = null;
       }
     }
-    if (widget.items.length < oldWidget.items.length) {
-      // Forget the controllers of items that are gone (unless still open).
-      for (final i in _expanders.keys.toList()) {
-        if (i >= widget.items.length && !_open.contains(i)) {
-          _expanders.remove(i)!.dispose();
-          _snapshotting.remove(i)?.dispose();
-        }
+    if (widget.itemKey != null && oldWidget.itemKey != null) {
+      for (final id in _open) {
+        final host = _hosts[id];
+        if (host == null || _indexOf(id) != null) continue;
+        // The open card's item is gone: close it. Its card stays on the ring
+        // until it has faded out.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (host.mounted) host.expander.collapse();
+        });
       }
+    }
+    if (widget.thumbnailBuilder != null) {
+      final ids = {for (var i = 0; i < widget.items.length; i++) _idOf(i)};
+      _thumbnailKeys.removeWhere((id, _) => !ids.contains(id));
     }
   }
 
   @override
   void dispose() {
-    for (final c in _expanders.values) {
-      c.dispose();
-    }
-    for (final n in _snapshotting.values) {
-      n.dispose();
-    }
+    _thumbnailScroll.dispose();
     _ownedController?.dispose();
     super.dispose();
   }
 
-  ExpandableAnimationController _expanderFor(int index) =>
-      _expanders.putIfAbsent(index, ExpandableAnimationController.new);
+  /// What identifies the item at [index]: its key or, without keys, its
+  /// place in the list.
+  Object _idOf(int index) =>
+      widget.itemKey?.call(widget.items[index], index) ?? index;
 
-  ValueNotifier<bool> _snapshotFor(int index) =>
-      _snapshotting.putIfAbsent(index, () => ValueNotifier<bool>(false));
+  /// Where the item identified by [id] is now, or null if it is gone.
+  int? _indexOf(Object id) {
+    for (var i = 0; i < widget.items.length; i++) {
+      if (_idOf(i) == id) return i;
+    }
+    return null;
+  }
+
+  /// Called when a card leaves the ring for good.
+  void _onHostDisposed(Object id, _CardHostState host) {
+    if (_hosts[id] == host) _hosts.remove(id);
+    // It was open: let auto-rotation carry on.
+    if (_open.remove(id) && widget.autoRotate) _rebuild();
+  }
 
   /// Expands the card at [index], or the front card when [index] is null.
   ///
   /// A card that isn't at the front is turned to the front first.
   Future<void> expand([int? index]) async {
     if (widget.items.isEmpty) return;
-    final target = index ?? _controller.currentIndex;
+    var target = index ?? _controller.currentIndex;
+    final id = _idOf(target);
     if (target != _controller.currentIndex) {
       await _controller.animateToIndex(target);
       if (!mounted) return;
+      // The list may have changed meanwhile.
+      final now = _indexOf(id);
+      if (now == null) return;
+      target = now;
     }
-    await _expanderFor(target).expand();
+    if (_hosts[id] == null) {
+      // Not on the ring until this frame (see `visibleItemCount`).
+      await SchedulerBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    await _hosts[id]?.expander.expand();
   }
 
   /// Collapses the expanded card, if any.
   Future<void> collapse() async {
-    final open = expandedIndex;
-    if (open == null) return;
-    await _expanders[open]?.collapse();
+    if (_open.isEmpty) return;
+    await _hosts[_open.first]?.expander.collapse();
   }
 
-  void _onPhaseChanged(int index, ExpandableAnimationPhase phase) {
+  void _onPhaseChanged(Object id, ExpandableAnimationPhase phase) {
     final wasOpen = _open.isNotEmpty;
     if (phase == ExpandableAnimationPhase.collapsed) {
-      _open.remove(index);
+      _open.remove(id);
     } else {
-      _open.add(index);
+      _open.add(id);
     }
     if (widget.snapshotTransitions) {
-      _snapshotFor(index).value = phase.isAnimating;
+      _hosts[id]?.snapshotting.value = phase.isAnimating;
     }
     // Stop auto-rotation while a card is open.
     if (wasOpen != _open.isNotEmpty && widget.autoRotate) _rebuild();
@@ -416,7 +467,7 @@ class MerryGoRoundCardCarouselState<T>
 
   void _onItemTap(int index) {
     if (widget.expandOnTap && index == _controller.currentIndex) {
-      _expanderFor(index).expand();
+      _hosts[_idOf(index)]?.expander.expand();
     }
   }
 
@@ -439,13 +490,14 @@ class MerryGoRoundCardCarouselState<T>
     return MerryGoRoundCardStyle.lerp(widget.style, front, t);
   }
 
-  Widget _snapshot(int index, Widget child) {
+  Widget _snapshot(_CardHostState host, Widget child) {
     if (!widget.snapshotTransitions) return child;
-    return _SnapshotWhile(active: _snapshotFor(index), child: child);
+    return _SnapshotWhile(active: host.snapshotting, child: child);
   }
 
   Widget _buildCard(BuildContext context, int index, double depth) {
     final item = widget.items[index];
+    final id = _idOf(index);
     final style = _styleAt(depth);
     final frontStyle = widget.frontStyle ?? widget.style;
     Widget card = MerryGoRoundCard(
@@ -463,40 +515,61 @@ class MerryGoRoundCardCarouselState<T>
         onVerticalDragEnd: (details) {
           if (details.velocity.pixelsPerSecond.dy < -_kSwipeUpVelocity &&
               index == _controller.currentIndex) {
-            _expanderFor(index).expand();
+            _hosts[id]?.expander.expand();
           }
         },
         child: card,
       );
     }
-    return ExpandableAnimation(
-      controller: _expanderFor(index),
-      expandOnTap: false,
-      mode: widget.mode,
-      physics: widget.physics,
-      duration: widget.duration,
-      curve: widget.curve,
-      borderRadius: frontStyle.borderRadius,
-      expandedBorderRadius: widget.expandedBorderRadius,
-      collapsedColor: frontStyle.backgroundColor,
-      expandedColor: widget.expandedColor ?? frontStyle.backgroundColor,
-      enableDragToDismiss: widget.enableDragToDismiss,
-      onPhaseChanged: (phase) => _onPhaseChanged(index, phase),
-      onExpanded: () => widget.onExpanded?.call(index),
-      onCollapsed: () => widget.onCollapsed?.call(index),
-      expandedBuilder: (context) => _snapshot(
-        index,
-        widget.detailBuilder(context, widget.items[index], index),
+    return _CardHost(
+      onCreated: (host) => _hosts[id] = host,
+      onDisposed: (host) => _onHostDisposed(id, host),
+      builder: (context, host) => ExpandableAnimation(
+        controller: host.expander,
+        expandOnTap: false,
+        mode: widget.mode,
+        physics: widget.physics,
+        duration: widget.duration,
+        curve: widget.curve,
+        borderRadius: frontStyle.borderRadius,
+        expandedBorderRadius: widget.expandedBorderRadius,
+        collapsedColor: frontStyle.backgroundColor,
+        expandedColor: widget.expandedColor ?? frontStyle.backgroundColor,
+        enableDragToDismiss: widget.enableDragToDismiss,
+        onPhaseChanged: (phase) => _onPhaseChanged(id, phase),
+        onExpanded: () => widget.onExpanded?.call(index),
+        onCollapsed: () => widget.onCollapsed?.call(index),
+        expandedBuilder: (context) => _snapshot(
+          host,
+          widget.detailBuilder(context, item, index),
+        ),
+        child: _SemanticsFollowVisibility(child: _snapshot(host, card)),
       ),
-      child: _SemanticsFollowVisibility(child: _snapshot(index, card)),
     );
   }
 
   /// Scrolls the thumbnail bar so the thumbnail of [index] is visible.
   void _revealThumbnail(int index) {
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      final context = _thumbnailKeys[index]?.currentContext;
-      if (!mounted || context == null || index != _front) return;
+      if (!mounted || index >= widget.items.length) return;
+      if (widget.visibleItemCount != null) {
+        // The bar is lazy: this thumbnail may not be built, so work out
+        // where it is.
+        if (!_thumbnailScroll.hasClients || index != _front) return;
+        final position = _thumbnailScroll.position;
+        final extent = widget.thumbnailSize.width + widget.thumbnailSpacing;
+        final offset = index * extent +
+            widget.thumbnailSize.width / 2 -
+            position.viewportDimension / 2;
+        _thumbnailScroll.animateTo(
+          offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+      final context = _thumbnailKeys[_idOf(index)]?.currentContext;
+      if (context == null || index != _front) return;
       Scrollable.ensureVisible(
         context,
         alignment: 0.5,
@@ -506,9 +579,41 @@ class MerryGoRoundCardCarouselState<T>
     });
   }
 
-  Widget _buildThumbnails(BuildContext context) {
-    final builder = widget.thumbnailBuilder!;
+  Widget _buildThumbnail(BuildContext context, int i, {required Key key}) {
     final n = widget.items.length;
+    return Semantics(
+      key: key,
+      button: true,
+      selected: i == _front,
+      label: 'Item ${i + 1} of $n',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _controller.animateToIndex(i),
+        child: SizedBox.fromSize(
+          size: widget.thumbnailSize,
+          child: widget.thumbnailBuilder!(
+              context, widget.items[i], i, i == _front),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThumbnails(BuildContext context) {
+    final n = widget.items.length;
+    if (widget.visibleItemCount != null) {
+      return SizedBox(
+        height: widget.thumbnailSize.height,
+        child: ListView.separated(
+          controller: _thumbnailScroll,
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.zero,
+          itemCount: n,
+          separatorBuilder: (_, __) => SizedBox(width: widget.thumbnailSpacing),
+          itemBuilder: (context, i) =>
+              _buildThumbnail(context, i, key: ValueKey<Object>(_idOf(i))),
+        ),
+      );
+    }
     return SizedBox(
       height: widget.thumbnailSize.height,
       child: SingleChildScrollView(
@@ -518,20 +623,8 @@ class MerryGoRoundCardCarouselState<T>
           children: [
             for (var i = 0; i < n; i++) ...[
               if (i > 0) SizedBox(width: widget.thumbnailSpacing),
-              Semantics(
-                key: _thumbnailKeys.putIfAbsent(i, GlobalKey.new),
-                button: true,
-                selected: i == _front,
-                label: 'Item ${i + 1} of $n',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _controller.animateToIndex(i),
-                  child: SizedBox.fromSize(
-                    size: widget.thumbnailSize,
-                    child: builder(context, widget.items[i], i, i == _front),
-                  ),
-                ),
-              ),
+              _buildThumbnail(context, i,
+                  key: _thumbnailKeys.putIfAbsent(_idOf(i), GlobalKey.new)),
             ],
           ],
         ),
@@ -544,10 +637,16 @@ class MerryGoRoundCardCarouselState<T>
     final ring = MerryGoRoundCarousel.builder(
       controller: _controller,
       itemCount: widget.items.length,
+      itemKey: widget.itemKey == null
+          ? null
+          : (i) => widget.itemKey!(widget.items[i], i),
+      itemChangeDuration: widget.itemChangeDuration,
+      visibleItemCount: widget.visibleItemCount,
       itemSize: widget.itemSize,
       radius: widget.radius,
       itemSpacing: widget.itemSpacing,
       tilt: widget.tilt,
+      backOpacity: widget.backOpacity,
       axis: widget.axis,
       snapSpring: widget.snapSpring,
       focusDecoration: widget.focusDecoration ?? _focusDecoration(context),
@@ -583,6 +682,46 @@ class MerryGoRoundCardCarouselState<T>
       ],
     );
   }
+}
+
+/// Owns what one card needs for as long as it is on the ring: the
+/// controller that opens it and its snapshot switch.
+class _CardHost extends StatefulWidget {
+  const _CardHost({
+    required this.onCreated,
+    required this.onDisposed,
+    required this.builder,
+  });
+
+  final ValueChanged<_CardHostState> onCreated;
+  final ValueChanged<_CardHostState> onDisposed;
+  final Widget Function(BuildContext context, _CardHostState host) builder;
+
+  @override
+  State<_CardHost> createState() => _CardHostState();
+}
+
+class _CardHostState extends State<_CardHost> {
+  final ExpandableAnimationController expander =
+      ExpandableAnimationController();
+  final ValueNotifier<bool> snapshotting = ValueNotifier<bool>(false);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onCreated(this);
+  }
+
+  @override
+  void dispose() {
+    widget.onDisposed(this);
+    expander.dispose();
+    snapshotting.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, this);
 }
 
 /// Draws [child] from a snapshot while [active] is true.

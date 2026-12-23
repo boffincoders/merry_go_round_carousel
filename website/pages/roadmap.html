@@ -1,6 +1,6 @@
 ---
 title: Merry-Go-Round Carousel Roadmap — What's Next for the Flutter Carousel
-description: What shipped in 0.6.0 (vertical rings, spring snapping, faster rebuilds, lighter images) and what's planned next for the Flutter 3D carousel.
+description: What shipped in 0.7.0 (lists that change, long lists) and what's planned next for the Flutter 3D carousel.
 path: roadmap/
 heading: Roadmap
 section: roadmap
@@ -10,7 +10,16 @@ schema: article
   <p>What has shipped and what's planned next. Plans can change; ideas and feedback are welcome in the
   <a href="https://github.com/boffincoders/merry_go_round_carousel/issues" rel="noopener">issue tracker</a>.</p>
 
-  <h2 id="shipped">Shipped in 0.6.0</h2>
+  <h2 id="shipped">Shipped in 0.7.0</h2>
+  <ul>
+    <li><strong>Lists that change</strong> (<a href="{{ROOT}}documentation/#changes"><code>itemKey</code></a>): the front
+      item stays at the front when items are added, removed or reordered, and the change is animated. Open cards and
+      the image viewer follow their item too.</li>
+    <li><strong>Long lists</strong> (<a href="{{ROOT}}documentation/#long-lists"><code>visibleItemCount</code></a>):
+      only a few items are on the ring at a time; the rest come in at the back as it turns.</li>
+  </ul>
+
+  <h2 id="shipped-0-6">Shipped in 0.6.0</h2>
   <ul>
     <li><strong>Vertical rings</strong> (<code>axis: Axis.vertical</code>): drums and pickers that turn round a
       horizontal axle, with vertical swipes and the up and down arrow keys.</li>

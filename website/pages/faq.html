@@ -26,9 +26,10 @@ schema: faq
   <a href="{{ROOT}}compare/">comparison</a>.</p>
 
   <h3 id="how-many">How many items should I put on the ring?</h3>
-  <p>About 5 to 12. Every item is on screen and is painted while the ring turns. With dozens of
-  items, a list, a grid or <code>PageView</code> is the better fit. On a mid-range Android phone,
-  painting starts to drop frames from about 12 cards.
+  <p>About 5 to 12 at a time. Every item on the ring is painted while it turns, and on a mid-range
+  Android phone painting starts to drop frames from about 12 cards. For a longer list, set
+  <a href="{{ROOT}}documentation/#long-lists"><code>visibleItemCount</code></a> and the rest come in at
+  the back. If people need to scan dozens of items quickly, a list or a grid is the better fit.
   <a href="{{ROOT}}benchmarks/">Benchmarks</a>.</p>
 
   <h3 id="version">Which Flutter version does it need?</h3>

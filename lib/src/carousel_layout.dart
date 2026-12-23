@@ -7,7 +7,7 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
   /// `itemSpacing` item-widths (item-heights for a vertical ring) apart, but
   /// no bigger than the available space.
   double _autoRadius(BoxConstraints constraints, Size itemSize) {
-    final n = math.max(widget.itemCount, 3);
+    final n = math.max(_slotsNow, 3.0);
     final horizontal = widget.axis == Axis.horizontal;
     final along = horizontal ? itemSize.width : itemSize.height;
     final natural = along * widget.itemSpacing * n / _twoPi;
@@ -17,6 +17,96 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
     final space = horizontal ? constraints.maxWidth : constraints.maxHeight;
     final fit = math.max(0.0, (space - along) / 2);
     return math.min(natural, fit);
+  }
+
+  /// Builds one item: [child] at [place], turned, scaled and faded.
+  ///
+  /// [index] is null for an item that has been removed from the list and is
+  /// fading out; it can't be tapped and screen readers don't see it.
+  _DepthEntry _buildItem(
+    BuildContext context, {
+    required Widget child,
+    required _Placement place,
+    required Offset center,
+    required double presence,
+    required int? index,
+    required Object? itemKey,
+    required bool focused,
+    required bool front,
+  }) {
+    final itemSize = widget.itemSize;
+    if (widget.addRepaintBoundaries) {
+      child = RepaintBoundary(child: child);
+    }
+    // The wrappers below are always present, whatever the item's depth or
+    // focus, so the item keeps the same widget tree as it moves round the
+    // ring and stateful items (and an open expansion) keep their state.
+    //
+    // The focus outline sits inside the 3D turn and depth scale, so it
+    // moves with the item.
+    child = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: focused
+          ? widget.focusDecoration ?? _defaultFocusDecoration(context)
+          : const BoxDecoration(),
+      child: child,
+    );
+    if (widget.faceOutward) {
+      final transform = Matrix4.identity()..setEntry(3, 2, widget.perspective);
+      if (widget.axis == Axis.horizontal) {
+        transform.rotateY(-place.turn);
+      } else {
+        transform.rotateX(place.turn);
+      }
+      child = Transform(
+        alignment: Alignment.center,
+        transform: transform,
+        child: child,
+      );
+    }
+    // Opacity 1 paints the child directly, without an extra layer.
+    child = Opacity(opacity: place.opacity * presence, child: child);
+
+    child = Transform.scale(
+      scale: place.scale * (0.6 + 0.4 * presence),
+      // Screen readers go through the items in list order, not in
+      // the order they happen to be painted.
+      child: Semantics(
+        container: true,
+        sortKey: OrdinalSortKey((index ?? 0).toDouble()),
+        selected: front,
+        child: MouseRegion(
+          cursor: widget.rotateOnTap || widget.onItemTap != null
+              ? SystemMouseCursors.click
+              : MouseCursor.defer,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (index != null) _onItemTap(index);
+            },
+            child: child,
+          ),
+        ),
+      ),
+    );
+    if (itemKey != null) {
+      child = IgnorePointer(
+        ignoring: index == null,
+        child: ExcludeSemantics(excluding: index == null, child: child),
+      );
+    }
+    return _DepthEntry(
+      place.forward,
+      Positioned(
+        key:
+            itemKey == null ? ValueKey<int>(index!) : ValueKey<Object>(itemKey),
+        left: center.dx + place.offset.dx - itemSize.width / 2,
+        top: center.dy + place.offset.dy - itemSize.height / 2,
+        width: itemSize.width,
+        height: itemSize.height,
+        child: child,
+      ),
+    );
   }
 
   /// Builds the ring for the space the parent allows.
@@ -47,88 +137,53 @@ extension _CarouselLayout on _MerryGoRoundCarouselState {
     final cx = size.width / 2;
     final cy = size.height / 2;
 
+    final keys = _keys;
     final entries = <_DepthEntry>[];
-    for (var i = 0; i < widget.itemCount; i++) {
-      final theta = _angle + i * _step;
-      final s = math.sin(theta);
-      final c = math.cos(theta);
-      final depth = (c + 1) / 2; // 0 = back, 1 = front
-      final scale = widget.backScale + (1 - widget.backScale) * depth;
-      final opacity = widget.backOpacity + (1 - widget.backOpacity) * depth;
-
+    final shown = <Object>{};
+    for (final item in _itemsInView(widget)) {
+      final i = item.index;
+      final key = keys?[i];
+      final place = _placeOnRing(item.theta + _offsetOf(key),
+          radius: radius, widget: widget);
       Widget child = widget.itemDependsOnDepth
-          ? widget.itemBuilder(context, i, depth)
+          ? widget.itemBuilder(context, i, place.depth)
           // Built with the state's context, so a change in an inherited
           // widget the item uses clears the cache (didChangeDependencies).
-          : _itemCache[i] ??= widget.itemBuilder(this.context, i, depth);
-      if (widget.addRepaintBoundaries) {
-        child = RepaintBoundary(child: child);
+          : _itemCache[i] ??= widget.itemBuilder(this.context, i, place.depth);
+      if (key != null) {
+        shown.add(key);
+        _shown[key] = child;
       }
-      // The wrappers below are always present, whatever the item's depth or
-      // focus, so the item keeps the same widget tree as it moves round the
-      // ring and stateful items (and an open expansion) keep their state.
-      //
-      // The focus outline sits inside the 3D turn and depth scale, so it
-      // moves with the item.
-      child = DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: showFocus && i == front
-            ? widget.focusDecoration ?? _defaultFocusDecoration(context)
-            : const BoxDecoration(),
+      entries.add(_buildItem(
+        context,
         child: child,
-      );
-      if (widget.faceOutward) {
-        // Turn the item to follow the ring, but keep it facing the viewer
-        // (no mirrored back faces).
-        final faceAngle = math.atan2(s, c.abs());
-        final transform = Matrix4.identity()
-          ..setEntry(3, 2, widget.perspective);
-        if (horizontal) {
-          transform.rotateY(-faceAngle);
-        } else {
-          transform.rotateX(faceAngle);
-        }
-        child = Transform(
-          alignment: Alignment.center,
-          transform: transform,
-          child: child,
-        );
-      }
-      // Opacity 1 paints the child directly, without an extra layer.
-      child = Opacity(opacity: opacity, child: child);
-
-      entries.add(_DepthEntry(
-        c,
-        Positioned(
-          key: ValueKey<int>(i),
-          left: (horizontal ? cx + s * radius : cx + c * radius * widget.tilt) -
-              itemSize.width / 2,
-          top: (horizontal ? cy + c * radius * widget.tilt : cy + s * radius) -
-              itemSize.height / 2,
-          width: itemSize.width,
-          height: itemSize.height,
-          child: Transform.scale(
-            scale: scale,
-            // Screen readers go through the items in list order, not in
-            // the order they happen to be painted.
-            child: Semantics(
-              container: true,
-              sortKey: OrdinalSortKey(i.toDouble()),
-              selected: i == front,
-              child: MouseRegion(
-                cursor: widget.rotateOnTap || widget.onItemTap != null
-                    ? SystemMouseCursors.click
-                    : MouseCursor.defer,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _onItemTap(i),
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        ),
+        place: place,
+        center: Offset(cx, cy),
+        presence: item.fade * _presenceOf(key),
+        index: i,
+        itemKey: key,
+        focused: showFocus && i == front,
+        front: i == front,
       ));
+    }
+    if (keys != null) {
+      for (final item in _itemChange?.leaving ?? const <_LeavingItem>[]) {
+        // Turned back into view, or added again, while it was leaving.
+        if (!shown.add(item.key)) continue;
+        entries.add(_buildItem(
+          context,
+          child: item.child,
+          place:
+              _placeOnRing(_angle + item.base, radius: radius, widget: widget),
+          center: Offset(cx, cy),
+          presence: item.presence * (1 - _changeT),
+          index: null,
+          itemKey: item.key,
+          focused: false,
+          front: false,
+        ));
+      }
+      _shown.removeWhere((key, _) => !shown.contains(key));
     }
 
     if (widget.center != null) {

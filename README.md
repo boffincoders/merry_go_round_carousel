@@ -36,7 +36,7 @@ the front, and the ring can turn on its own or stand up as a vertical wheel.
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.6.1
+  merry_go_round_carousel: ^0.7.0
 ```
 
 ```dart
@@ -53,6 +53,8 @@ everything else you can tune.
 
 ## Features
 
+- **New in 0.7.0: lists that change** (`itemKey`): the item at the front stays at the front when items are added, removed or reordered, and the others move into place
+- **New in 0.7.0: long lists** (`visibleItemCount`): keep a few items on the ring and bring the rest in at the back as it turns
 - **New in 0.6.0: vertical rings** (`axis: Axis.vertical`) for drums and pickers, **spring snapping** (`snapSpring`), **cached items** (`itemDependsOnDepth: false`) that skip rebuilding while the ring turns, and **card-size image decoding** in the image carousel
 - **New in 0.5.0: `MerryGoRoundCardCarousel`**: styled cards (background, border colour and width, corners, shadow, a separate front-card style) whose front card expands into a full-screen detail page, with shared elements, springs, drag-to-dismiss and a thumbnail bar
 - **New in 0.5.0: `MerryGoRoundImageCarousel`**: a ring of images with a built-in viewer: pinch to zoom, pan, rotate, double-tap zoom and swipe between images
@@ -113,7 +115,7 @@ and the mouse wheel.
 
 ```yaml
 dependencies:
-  merry_go_round_carousel: ^0.6.1
+  merry_go_round_carousel: ^0.7.0
 ```
 
 or straight from GitHub:
@@ -277,7 +279,7 @@ MerryGoRoundCarousel.builder(
 | `itemSpacing` | `1.6` | Space per item around the ring, in item widths (used when `radius` is null) |
 | `itemSize` | `Size(110, 150)` | Size of each item before depth scaling |
 | `tilt` | `0.25` | How much the ring is seen from above (0 = flat side view) |
-| `backScale` / `backOpacity` | `0.55` / `0.55` | Scale and opacity of the item at the very back |
+| `backScale` / `backOpacity` | `0.55` / `0.55` | Scale and opacity of the item at the very back. `backOpacity: 1` turns fading off, which is cheaper to paint |
 | `faceOutward` | `true` | Turn items in 3D to follow the ring |
 | `perspective` | `0.0015` | Strength of the 3D perspective |
 | `autoRotate` | `false` | Keep turning on its own |
@@ -300,6 +302,9 @@ MerryGoRoundCarousel.builder(
 | `center` | – | Widget in the middle of the ring |
 | `addRepaintBoundaries` | `true` | Wrap each item in a `RepaintBoundary` so moving it doesn't repaint its contents |
 | `itemDependsOnDepth` | `true` | `.builder` only. Set to `false` when items look the same at any depth: each is built once and reused while the ring turns |
+| `itemKey` | – | What identifies each item, such as its id. The front item then stays at the front when the list changes, and the change is animated. See [Lists that change](#lists-that-change) |
+| `itemChangeDuration` | `400ms` | How long items take to move, fade in and fade out after a change (needs `itemKey`) |
+| `visibleItemCount` | all | The most items on the ring at a time (3 or more). See [Long lists](#long-lists) |
 | `semanticLabel` | – | What screen readers call the carousel, e.g. "Destinations" |
 | `semanticValueBuilder` | `"3 of 8"` | Position text read by screen readers (override to translate) |
 | `showFocusHighlight` | `true` | Outline the front item while the carousel has keyboard focus |
@@ -327,6 +332,46 @@ MerryGoRoundCarousel.builder(
 While `autoRotate` is turning the wheel it is never at rest, so
 `onSelectedItemChanged` waits until rotation pauses (for example after the user
 taps or swipes).
+
+## Lists that change
+
+Without `itemKey`, the ring only knows positions: insert an item before the
+front one and a different item is at the front. Give each item an identity and
+the ring follows the item instead:
+
+```dart
+MerryGoRoundCarousel.builder(
+  itemCount: items.length,
+  itemKey: (i) => items[i].id, // must be different for every item
+  itemBuilder: (context, i, depth) => MyCard(item: items[i]),
+);
+```
+
+Then call `setState` with the new list. The front item stays at the front, new
+items fade in, removed ones fade out, and the rest slide to their new places.
+Items keep their widget state when they move. With reduced motion the change is
+instant.
+
+The card carousel takes `itemKey: (item, index) => item.id`, and an open card
+stays open when its position changes (it closes if its item is removed). The
+image carousel takes a list, `imageKeys`.
+
+## Long lists
+
+`visibleItemCount` limits how many items are on the ring. The others are not
+built; they come in at the back as the ring turns, and every item can still be
+reached:
+
+```dart
+MerryGoRoundCarousel.builder(
+  itemCount: 200,
+  visibleItemCount: 9,
+  itemBuilder: (context, i, depth) => MyCard(item: items[i]),
+);
+```
+
+It works on the card and image carousels too. The image carousel then loads
+card images as they come onto the ring instead of all at the start.
 
 ## Accessibility
 
@@ -363,6 +408,12 @@ To keep that cheap:
 - Each item is wrapped in a `RepaintBoundary` (`addRepaintBoundaries`), so
   moving it doesn't repaint its contents.
 - Do expensive work in `onSelectedItemChanged`, not `onIndexChanged`.
+- With more than about 12 items, set `visibleItemCount` so only that many are
+  built and painted.
+- If painting is the bottleneck, try `backOpacity: 1`. Items then don't fade
+  towards the back, and the GPU doesn't need a separate layer for each one. With
+  12 image cards on a Snapdragon 765G, painting took about a third less time
+  (building took about 2 ms more).
 - In the image carousel, keep `resizeCardImages` on so images are decoded at
   card size.
 - Profile with real cards in Flutter DevTools. On an iPhone 12 even 20 cards
@@ -434,7 +485,8 @@ The example app has two pages:
 - **Image carousel**: a photo ring with the full-screen viewer.
 - **From server**: options loaded from a mock REST API (`example/lib/mock_api.dart`),
   with loading, error and retry states. It shows every field of the selected
-  option and keeps the same option at the front after a refresh. Swap
+  option, and `itemKey` keeps the same option at the front after a refresh or
+  when the price filter changes the list. Swap
   `MockApi.fetchDestinations` for a real `http` call to use your own backend.
 
 The carousel only deals in indexes, so the selected option is `items[index]`:
@@ -470,7 +522,8 @@ See the [rotating image gallery](https://boffincoders.github.io/merry_go_round_c
 
 ### How many items should I put on the ring?
 
-About 5 to 12. Every item is painted while the ring turns. On a mid-range
+About 5 to 12 at a time. For a longer list, set `visibleItemCount` and the rest
+come in at the back. Every item on the ring is painted while it turns. On a mid-range
 Android phone, painting starts to drop frames from about 12 cards. See the
 [benchmarks](https://boffincoders.github.io/merry_go_round_carousel/benchmarks/).
 

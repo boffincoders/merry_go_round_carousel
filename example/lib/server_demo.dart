@@ -17,7 +17,17 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
   final _api = MockApi();
   final _controller = MerryGoRoundController();
 
-  List<Destination> _items = const [];
+  List<Destination> _all = const [];
+  bool _onlyCheap = false;
+
+  /// What the carousel shows.
+  List<Destination> get _items => _onlyCheap
+      ? [
+          for (final d in _all)
+            if (d.price < 20000) d
+        ]
+      : _all;
+
   Destination? _selected;
   bool _loading = false;
   Object? _error;
@@ -44,21 +54,14 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
       final items = await _api.fetchDestinations(fail: _simulateError);
       if (!mounted) return;
 
-      // Keep the same destination at the front after a refresh, even if the
-      // server returns the list in a different order.
-      var index = items.indexWhere((d) => d.id == _selected?.id);
-      if (index < 0) index = 0;
-
       setState(() {
-        _items = items;
-        _selected = items.isEmpty ? null : items[index];
+        _all = items;
         _loading = false;
+        // Show the fresh data of the destination already selected. itemKey
+        // keeps it at the front, even if the list is in a different order.
+        _selected = items.where((d) => d.id == _selected?.id).firstOrNull ??
+            items.firstOrNull;
       });
-      if (items.isNotEmpty) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _controller.hasClients) _controller.jumpToIndex(index);
-        });
-      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -117,7 +120,7 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
     );
 
     // First load still running.
-    if (_items.isEmpty && _loading) {
+    if (_all.isEmpty && _loading) {
       return const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -129,7 +132,7 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
     }
 
     // First load failed: nothing to show yet.
-    if (_items.isEmpty && _error != null) {
+    if (_all.isEmpty && _error != null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -149,7 +152,8 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
       );
     }
 
-    if (_items.isEmpty) return const Text('No destinations available.');
+    final items = _items;
+    if (items.isEmpty) return const Text('No destinations available.');
 
     final width = MediaQuery.sizeOf(context).width;
     final itemSize = carouselItemSizeFor(width);
@@ -170,7 +174,10 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
           ),
         MerryGoRoundCarousel.builder(
           controller: _controller,
-          itemCount: _items.length,
+          itemCount: items.length,
+          // Identify destinations by id, so a refresh or the price filter
+          // keeps the front one at the front and the rest move into place.
+          itemKey: (i) => items[i].id,
           itemSize: itemSize,
           tilt: 0.28,
           semanticLabel: 'Destinations',
@@ -180,9 +187,9 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
           // The carousel gives you an index; the full object is _items[i].
           // onSelectedItemChanged fires once the wheel stops, so a fast fling
           // doesn't update the details for every card that flies past.
-          onSelectedItemChanged: (i) => setState(() => _selected = _items[i]),
+          onSelectedItemChanged: (i) => setState(() => _selected = items[i]),
           itemBuilder: (context, i, depth) => _DestinationCard(
-            destination: _items[i],
+            destination: items[i],
             highlighted: depth > 0.97,
             scale: scale,
           ),
@@ -190,7 +197,19 @@ class _ServerDemoPageState extends State<ServerDemoPage> {
         SizedBox(height: 32 * scale),
         _DetailsCard(destination: selected, onBook: _book),
         const SizedBox(height: 16),
-        errorToggle,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            FilterChip(
+              label: const Text('Under ₹20,000'),
+              selected: _onlyCheap,
+              onSelected: (v) => setState(() => _onlyCheap = v),
+            ),
+            errorToggle,
+          ],
+        ),
       ],
     );
   }

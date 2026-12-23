@@ -10,6 +10,9 @@ class MerryGoRoundCarousel extends StatefulWidget {
     this.controller,
     this.initialIndex = 0,
     this.radius,
+    this.itemKey,
+    this.itemChangeDuration = const Duration(milliseconds: 400),
+    this.visibleItemCount,
     this.itemSpacing = 1.6,
     this.itemSize = const Size(110, 150),
     this.tilt = 0.25,
@@ -48,6 +51,8 @@ class MerryGoRoundCarousel extends StatefulWidget {
         // The same widgets every frame: Flutter skips rebuilding them.
         itemDependsOnDepth = true,
         assert(initialIndex >= 0),
+        assert(visibleItemCount == null || visibleItemCount >= 3,
+            'visibleItemCount must be at least 3'),
         assert((radius ?? 1) > 0 && (radius ?? 1) < double.infinity),
         assert(itemSpacing > 0 && itemSpacing < double.infinity),
         assert(tilt >= 0 && tilt < double.infinity),
@@ -73,6 +78,9 @@ class MerryGoRoundCarousel extends StatefulWidget {
     this.controller,
     this.initialIndex = 0,
     this.radius,
+    this.itemKey,
+    this.itemChangeDuration = const Duration(milliseconds: 400),
+    this.visibleItemCount,
     this.itemSpacing = 1.6,
     this.itemSize = const Size(110, 150),
     this.tilt = 0.25,
@@ -107,6 +115,8 @@ class MerryGoRoundCarousel extends StatefulWidget {
     this.focusDecoration,
   })  : assert(itemCount >= 0),
         assert(initialIndex >= 0),
+        assert(visibleItemCount == null || visibleItemCount >= 3,
+            'visibleItemCount must be at least 3'),
         assert((radius ?? 1) > 0 && (radius ?? 1) < double.infinity),
         assert(itemSpacing > 0 && itemSpacing < double.infinity),
         assert(tilt >= 0 && tilt < double.infinity),
@@ -150,6 +160,49 @@ class MerryGoRoundCarousel extends StatefulWidget {
   /// use [MerryGoRoundController.initialIndex] instead).
   final int initialIndex;
 
+  /// Identifies the item at an index, for example by its database id. Each
+  /// item needs a different key with a working `==` and `hashCode`.
+  ///
+  /// With keys, the wheel follows items instead of positions when the list
+  /// changes: the front item stays at the front when others are added,
+  /// removed or reordered, stateful items keep their state, and items move,
+  /// fade in and fade out to their new places (see [itemChangeDuration]). If
+  /// the front item itself is removed, the nearest remaining one takes its
+  /// place. A turn in progress carries on to the item it was heading for.
+  ///
+  /// [onIndexChanged] is called after the change if the front item has a new
+  /// index, or is a different item.
+  ///
+  /// ```dart
+  /// MerryGoRoundCarousel.builder(
+  ///   itemCount: products.length,
+  ///   itemKey: (index) => products[index].id,
+  ///   itemBuilder: (context, index, depth) => ProductCard(products[index]),
+  /// )
+  /// ```
+  ///
+  /// When null (the default), the wheel stays on the same index, and changes
+  /// are not animated.
+  final Object Function(int index)? itemKey;
+
+  /// How long items take to move, fade in and fade out when the list changes.
+  /// Only used with [itemKey]. [Duration.zero], or reduced motion, applies
+  /// changes at once.
+  final Duration itemChangeDuration;
+
+  /// The most items on the ring at a time, for long lists. At least 3.
+  ///
+  /// The ring then has this many places. Items further away are not built,
+  /// and swap in and out at the very back of the ring as it turns, so a list
+  /// of hundreds costs the same as a short one. An odd number looks best:
+  /// with an even one, the place at the very back is empty at rest.
+  ///
+  /// An item that leaves the ring loses its state. Screen readers can still
+  /// step through every item.
+  ///
+  /// When null (the default), every item is on the ring.
+  final int? visibleItemCount;
+
   /// Radius of the ring in logical pixels.
   ///
   /// When null, the radius is worked out from [itemCount], [itemSize] and
@@ -174,6 +227,9 @@ class MerryGoRoundCarousel extends StatefulWidget {
   final double backScale;
 
   /// Opacity of the item at the very back (the front item is always `1.0`).
+  ///
+  /// With 1, items don't fade, which is noticeably cheaper to paint: a faded
+  /// item needs a layer of its own.
   final double backOpacity;
 
   /// Whether items turn in 3D to follow the curve of the ring.

@@ -53,8 +53,22 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
       _keyboardMode &&
       !_focusFromPointer;
 
-  double get _step =>
-      widget.itemCount == 0 ? _twoPi : _twoPi / widget.itemCount;
+  /// Identifies each item (`itemKey`), or null when items have no keys.
+  List<Object>? _keys;
+
+  /// What each item with a key showed last, for fading out removed items.
+  final Map<Object, Widget> _shown = <Object, Widget>{};
+
+  /// Runs from 0 to 1 while items move to their places in a changed list.
+  late final AnimationController _change;
+  _ItemChange? _itemChange;
+
+  /// The angle between neighbouring items.
+  double get _step => _stepOf(widget);
+
+  /// The angle that takes the wheel through every item once: a full turn,
+  /// unless `visibleItemCount` shows only some of them at a time.
+  double get _lap => widget.itemCount == 0 ? _twoPi : _step * widget.itemCount;
   double get _angle => _anim.value;
 
   int get _frontIndex {
@@ -78,8 +92,8 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
 
   /// Angle that puts [index] at the front, reached the short way round.
   double _targetForIndex(int index) {
-    var delta = (-index * _step - _angle) % _twoPi;
-    if (delta > math.pi) delta -= _twoPi;
+    var delta = (-index * _step - _angle) % _lap;
+    if (delta > _lap / 2) delta -= _lap;
     return _angle + delta;
   }
 
@@ -89,6 +103,12 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
     final start = widget.controller?.initialIndex ?? widget.initialIndex;
     _anim = AnimationController.unbounded(vsync: this, value: -start * _step)
       ..addListener(_onAngleChanged);
+    _change = AnimationController(vsync: this)
+      ..addListener(() => setState(() {}))
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _itemChange = null;
+      });
+    _keys = _keysOf(widget);
     widget.controller?._attach(this);
     _lastIndex = _frontIndex;
     _settledIndex = _lastIndex;
@@ -115,28 +135,7 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
       oldWidget.controller?._detach(this);
       widget.controller?._attach(this);
     }
-    if (oldWidget.itemCount != widget.itemCount) {
-      final n = widget.itemCount;
-      final previous = _lastIndex;
-      final keep = n == 0 ? 0 : previous.clamp(0, n - 1);
-      _stopMotion();
-      _anim
-        ..removeListener(_onAngleChanged)
-        ..value = -keep * _step
-        ..addListener(_onAngleChanged);
-      _lastIndex = keep;
-      if (keep != previous) {
-        // The list shrank past the front item, so a different item is now
-        // at the front. Report it after this frame, because the callbacks
-        // may call setState on an ancestor that is still building.
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || _lastIndex != keep) return;
-          widget.onIndexChanged?.call(keep);
-          widget.controller?._notify();
-          _maybeSettled();
-        });
-      }
-    }
+    _handleItemsChanged(oldWidget);
     _syncAutoRotate();
   }
 
@@ -149,7 +148,16 @@ class _MerryGoRoundCarouselState extends State<MerryGoRoundCarousel>
     _autoTicker?.dispose();
     widget.controller?._detach(this);
     _anim.dispose();
+    _change.dispose();
     super.dispose();
+  }
+
+  /// Moves the wheel without reporting it (during a rebuild).
+  void _setAngleSilently(double angle) {
+    _anim
+      ..removeListener(_onAngleChanged)
+      ..value = angle
+      ..addListener(_onAngleChanged);
   }
 
   void _onAngleChanged() {

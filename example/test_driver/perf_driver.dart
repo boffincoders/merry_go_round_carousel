@@ -12,6 +12,8 @@ const _dir = 'build/carousel_perf';
 
 Future<void> main() {
   return integrationDriver(
+    // One failed run shouldn't throw away the others' results.
+    writeResponseOnFailure: true,
     responseDataCallback: (data) async {
       if (data == null || data.isEmpty) return;
       final runs = <String, Map<String, dynamic>>{};

@@ -44,6 +44,7 @@ schema: article
 <pre><code class="language-dart">MerryGoRoundCarousel.builder(
   controller: controller,
   itemCount: items.length,
+  itemKey: (i) =&gt; items[i].id, // stay on the same product after a refresh
   scrollBehavior: MerryGoRoundScrollBehavior.horizontalOnly,
   onSelectedItemChanged: (i) =&gt; setState(() =&gt; selected = items[i]),
   onItemTap: (i) =&gt; openDetails(items[i]),
@@ -51,7 +52,7 @@ schema: article
 );</code></pre>
   <p>The example app's <em>From server</em> page
   (<code>example/lib/server_demo.dart</code>) shows loading, error and retry around this, and
-  puts the same item back at the front after a refresh. Swap its mock fetch for your own call.</p>
+  uses <code>itemKey</code> to keep the same item at the front after a refresh. Swap its mock fetch for your own call.</p>
 
   <h2>Try it</h2>
   <p>The <a href="{{ROOT}}demo/">live demo</a> has the server page behind the cloud icon. Cards

@@ -1,3 +1,18 @@
+## 0.7.0
+
+**New**
+- `itemKey`: tell the carousel what identifies each item, such as its id. When items are added, removed or reordered, the item at the front stays at the front, new items fade in, removed ones fade out and the rest slide to their new places. Items keep their widget state when they move. Without `itemKey` the carousel works as before. Available on `MerryGoRoundCarousel` and `MerryGoRoundCardCarousel`; `MerryGoRoundImageCarousel` takes a list, `imageKeys`.
+- `itemChangeDuration`: how long that animation takes (400 ms by default). It is instant when the system asks for reduced motion.
+- `visibleItemCount`: the most items on the ring at a time, for long lists. The others are not built and come in at the back as the ring turns. Available on all three carousels. The thumbnail bar then builds only the thumbnails in view, and the image carousel loads card images as they come onto the ring.
+- With keys, an open card stays open when its position in the list changes, and closes if its item is removed. The image viewer stays on the same image when images are added or removed.
+- `backOpacity` on `MerryGoRoundCardCarousel` and `MerryGoRoundImageCarousel`. Set it to 1 to turn fading off: with 12 image cards on a mid-range Android phone, painting took about a third less time ([measurements](https://boffincoders.github.io/merry_go_round_carousel/benchmarks/#fading)).
+
+**Fixes**
+- Auto-rotation no longer stops for good when the list changes right after a mouse-wheel scroll.
+
+**Requirements**
+- Depends on [expandable_animation](https://pub.dev/packages/expandable_animation) `^0.7.0` (was `^0.6.1`).
+
 ## 0.6.1
 
 **Docs**

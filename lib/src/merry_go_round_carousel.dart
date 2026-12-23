@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart'
     show
         GestureBinding,
@@ -26,4 +27,5 @@ part 'carousel_input.dart';
 part 'carousel_layout.dart';
 part 'carousel_state.dart';
 part 'controller.dart';
+part 'item_changes.dart';
 part 'types.dart';
